@@ -184,13 +184,15 @@
     window.currentUtterance = null;
     window.currentFallbackAudio = null;
 
+    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
     function initAudioContext() {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (AudioContextClass) audioCtx = new AudioContextClass();
       }
       if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
+        audioCtx.resume().catch(() => {});
       }
     }
 
@@ -273,17 +275,21 @@
         const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(shortLang)}&q=${encodeURIComponent(text)}`;
         const audio = new Audio();
         audio.referrerPolicy = 'no-referrer';
+        audio.preload = 'auto';
         audio.src = url;
         window.currentFallbackAudio = audio;
-        audio.play().catch(() => {
-          if (shortLang !== 'en') {
-            const enAudio = new Audio();
-            enAudio.referrerPolicy = 'no-referrer';
-            enAudio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text)}`;
-            window.currentFallbackAudio = enAudio;
-            enAudio.play().catch(() => {});
-          }
-        });
+        const p = audio.play();
+        if (p && p.catch) {
+          p.catch(() => {
+            if (shortLang !== 'en') {
+              const enAudio = new Audio();
+              enAudio.referrerPolicy = 'no-referrer';
+              enAudio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text)}`;
+              window.currentFallbackAudio = enAudio;
+              enAudio.play().catch(() => {});
+            }
+          });
+        }
       } catch (e) {}
     }
 
@@ -313,6 +319,25 @@
 
       if (window.currentFallbackAudio) {
         window.currentFallbackAudio.pause();
+      }
+
+      // On mobile browsers, trigger audio playback directly inside user gesture for reliability
+      if (isMobileDevice) {
+        playOnlineTTS(text, lang);
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.resume();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = lang;
+            utter.rate = 0.94;
+            utter.pitch = 1.24;
+            const chosenVoice = pickGirlVoice(lang);
+            if (chosenVoice) utter.voice = chosenVoice;
+            window.currentUtterance = utter;
+            window.speechSynthesis.speak(utter);
+          } catch (e) {}
+        }
+        return;
       }
 
       if (!('speechSynthesis' in window)) {
@@ -854,7 +879,7 @@
             <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country says <span class="text-pink-600">"${target.hello}"</span>?</h2>
             <button onclick="speakText('${target.hello.replace(/'/g, "\\'")}', 'en-US', this)"
               class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
-              <span>🔊</span> <span>Hear Greeting Again</span>
+              <span>🔊</span> <span>Tap to Hear Greeting</span>
             </button>
           </div>
           <div class="grid grid-cols-2 gap-3.5">
@@ -869,7 +894,7 @@
           <div id="quiz-feedback" class="h-8 font-black text-base"></div>
         </div>
       `;
-      setTimeout(() => speakText(target.hello, 'en-US'), 250);
+      if (!isMobileDevice) setTimeout(() => speakText(target.hello, 'en-US'), 250);
     }
 
     function checkHelloAnswer(pickedCode, targetCode, btn) {
@@ -903,7 +928,7 @@
             <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Find the flag of <span class="text-sky-600">${target.name}</span></h2>
             <button onclick="speakText('${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
               class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
-              <span>🔊</span> <span>Hear Country Name</span>
+              <span>🔊</span> <span>Tap to Hear Country</span>
             </button>
           </div>
           <div class="grid grid-cols-2 gap-3.5">
@@ -917,7 +942,7 @@
           <div id="quiz-feedback" class="h-8 font-black text-base"></div>
         </div>
       `;
-      setTimeout(() => speakText(target.name, 'en-US'), 250);
+      if (!isMobileDevice) setTimeout(() => speakText(target.name, 'en-US'), 250);
     }
 
     function checkFlagAnswer(pickedCode, targetCode, btn) {
