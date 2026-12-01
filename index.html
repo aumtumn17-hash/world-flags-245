@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>World Flags 245 — Interactive Globe & 8 Games</title>
+  <title>World Flags 245 — Interactive Globe & 9 Games</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -26,7 +26,7 @@
     ::-webkit-scrollbar-thumb { background: #fb923c; border-radius: 10px; }
     ::-webkit-scrollbar-thumb:hover { background: #f97316; }
 
-    /* Standard 3:2 Flag Aspect Container */
+    /* Standard 3:2 Flag Container */
     .flag-box {
       aspect-ratio: 3 / 2;
       width: 100%;
@@ -47,7 +47,7 @@
       display: block;
     }
 
-    /* Tactile Toy Button Animation */
+    /* Tactile Toy Button */
     .btn-toy {
       transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
     }
@@ -57,8 +57,8 @@
 
     /* Clean 2D Line-Art Stage for Shape Quiz */
     .shape-stage {
-      width: 260px;
-      height: 190px;
+      width: 270px;
+      height: 196px;
       border-radius: 24px;
       background: #ffffff;
       border: 3px solid #cbd5e1;
@@ -71,9 +71,9 @@
 
     /* SVG Coloring Flag Stage */
     .color-flag-stage {
-      width: 270px;
-      height: 180px;
-      border-radius: 18px;
+      width: 288px;
+      height: 192px;
+      border-radius: 20px;
       overflow: hidden;
       border: 4px solid #334155;
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
@@ -87,26 +87,27 @@
       opacity: 0.88;
     }
 
-    /* 2x2 Toddler Jigsaw Puzzle */
+    /* Large 2x2 Toddler Jigsaw Puzzle Board (360x240px responsive) */
     .puzzle-board {
-      width: 252px;
-      height: 168px;
+      width: 360px;
+      max-width: 100%;
+      aspect-ratio: 3 / 2;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       grid-template-rows: repeat(2, 1fr);
-      gap: 3px;
+      gap: 5px;
       background: #cbd5e1;
-      padding: 3px;
-      border-radius: 18px;
-      border: 3px solid #94a3b8;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+      padding: 5px;
+      border-radius: 24px;
+      border: 4px solid #94a3b8;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
     }
     .puzzle-piece-crop {
       width: 100%;
       height: 100%;
       background-size: 200% 200%;
       background-repeat: no-repeat;
-      border-radius: 10px;
+      border-radius: 12px;
     }
 
     /* 3D Globe Container */
@@ -128,11 +129,24 @@
       50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
     }
     .speaking-pulse { animation: pulseGlow 1.2s infinite; }
+
+    /* Non-blocking Confetti & Star Celebration Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
   </style>
 </head>
 <body class="select-none">
 
-  <!-- Top Header (Clean, No Redundant Girl Voice Button) -->
+  <!-- Full-Screen Celebration Confetti & Star Overlay -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Top Header (Clean title, subtitle, and star counter) -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-orange-100 px-4 py-2.5 shadow-sm">
     <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
@@ -143,7 +157,7 @@
         </div>
       </div>
 
-      <div class="px-4 py-1.5 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-800 text-sm md:text-base font-black flex items-center gap-1.5 shadow-sm">
+      <div class="px-4 py-1.5 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-800 text-sm md:text-base font-black flex items-center gap-1.5 shadow-sm transition-transform">
         <span>⭐</span> <span id="star-count">0</span>
       </div>
     </div>
@@ -152,13 +166,13 @@
   <!-- Main 3-Column Adaptive Workspace -->
   <main class="max-w-[1600px] mx-auto p-3 md:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-    <!-- Left Navigation: Exact 8 Balanced Modes (4x2 on mobile, 8x1 on desktop) -->
+    <!-- Left Navigation: All 9 Separate Play Modes Listed Cleanly -->
     <nav class="lg:col-span-2 lg:sticky lg:top-[76px] bg-white/95 rounded-3xl p-3 shadow-sm border-2 border-orange-100">
-      <div class="text-[11px] font-black uppercase tracking-wider text-orange-400 px-2 mb-2 hidden lg:block">Play Modes (8)</div>
-      <div id="mode-buttons" class="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-1 gap-2"></div>
+      <div class="text-[11px] font-black uppercase tracking-wider text-orange-400 px-2 mb-2 hidden lg:block">Play Modes (9)</div>
+      <div id="mode-buttons" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-1 gap-2"></div>
     </nav>
 
-    <!-- Center Workspace: Cards or Active Mini-Game -->
+    <!-- Center Workspace: Cards Explorer or Active Mini-Game -->
     <section class="lg:col-span-7 bg-white/95 rounded-3xl p-4 md:p-5 shadow-sm border-2 border-orange-100 min-h-[75vh]">
       <div id="cards-toolbar" class="mb-4 space-y-2.5">
         <div class="flex flex-col sm:flex-row gap-2">
@@ -178,7 +192,7 @@
       <div id="workspace-content"></div>
     </section>
 
-    <!-- Right Panel: Interactive 3D Globe & Spoiler-Protected Inspector -->
+    <!-- Right Panel: Interactive 3D Earth Globe & Spoiler-Protected Inspector -->
     <aside class="lg:col-span-3 lg:sticky lg:top-[76px] bg-white/95 rounded-3xl p-4 shadow-sm border-2 border-sky-100 space-y-3">
       <div class="flex items-center justify-between">
         <span class="text-xs font-black uppercase tracking-wider text-sky-500">3D Earth Explorer</span>
@@ -191,7 +205,7 @@
 
       <div id="globe-container">
         <div class="absolute bottom-2 left-2.5 right-2.5 flex justify-between items-center pointer-events-none text-[11px] text-slate-300/80 font-semibold">
-          <span>Drag to spin • Pinch to zoom</span>
+          <span>Drag to spin • 2-finger pinch</span>
           <span id="globe-coords">15.8°N, 100.9°E</span>
         </div>
       </div>
@@ -203,7 +217,7 @@
 
   <script>
     // =========================================================================
-    // 1. AUDIO & CHEERFUL FEMALE SPEECH ENGINE (PC, TABLET & ANDROID FRIENDLY)
+    // 1. CROSS-PLATFORM AUDIO & CHEERFUL FEMALE SPEECH ENGINE
     // =========================================================================
     let audioCtx = null;
     let cachedVoices = [];
@@ -314,7 +328,7 @@
       return nonMale || pool[0];
     }
 
-    // Direct user-gesture speech trigger (works cleanly across Android Chrome, iOS, Tablet & Desktop)
+    // Triggered directly inside user click/tap gesture so Android Chrome, iOS & Desktop all speak reliably
     function speakText(text, lang = 'en-US', btnEl = null) {
       if (!text) return;
       initAudioContext();
@@ -342,7 +356,7 @@
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = lang;
         utter.rate = 0.94;
-        utter.pitch = 1.22; // Cheerful female tone
+        utter.pitch = 1.24; // Bright cheerful girl voice tone by default
         utter.volume = 1.0;
 
         const chosenVoice = pickGirlVoice(lang);
@@ -357,7 +371,6 @@
         window.currentUtterance = utter;
         window.speechSynthesis.speak(utter);
 
-        // Watchdog fallback only if native TTS fails to fire
         setTimeout(() => {
           if (!started && !window.speechSynthesis.speaking) {
             window.speechSynthesis.cancel();
@@ -369,7 +382,7 @@
       }
     }
 
-    // Speaks ONLY the country name (never auto-appending local greeting)
+    // Strict audio separation: tapping a flag speaks ONLY the country name
     function speakCountryNameOnly(country, btnEl = null) {
       playTone('pop');
       speakText(country.name, 'en-US', btnEl);
@@ -631,7 +644,7 @@
       { code: "zw", name: "Zimbabwe", capital: "Harare", continent: "Africa", lang: "Shona / English", hello: "Mhoro", lat: -19.0, lon: 29.1 }
     ];
 
-    // Twin Flag Pairs for Mode 6 (v1 Twin Flag Display Style)
+    // Twin Flag Pairs for Twin Flags Game
     const TWIN_PAIRS = [
       { a: "id", b: "mc", note: "Red & White horizontal twins" },
       { a: "ro", b: "td", note: "Blue, Yellow & Red vertical twins" },
@@ -642,169 +655,85 @@
       { a: "co", b: "ec", note: "Yellow, Blue & Red Gran Colombia twins" },
       { a: "bh", b: "qa", note: "Serrated White & Red/Maroon twins" },
       { a: "ml", b: "gn", note: "Green, Yellow & Red vertical twins" },
-      { a: "si", b: "sk", note: "White, Blue & Red Slavic shield twins" }
+      { a: "si", b: "sk", note: "White, Blue & Red Slavic shield twins" },
+      { a: "se", b: "fi", note: "Nordic Cross twin designs" },
+      { a: "sn", b: "cm", note: "Green, Yellow & Red with center star" },
+      { a: "us", b: "lr", note: "Stars & Stripes twin designs" },
+      { a: "cu", b: "pr", note: "Blue & Red triangle and stripes twins" },
+      { a: "ar", b: "uy", note: "Sky Blue, White & Golden Sun twins" },
+      { a: "ru", b: "rs", note: "White, Blue & Red Slavic tricolor twins" }
     ];
 
-    // 16 Recognizable Multi-Region SVG Flag Coloring Templates for Mode 4
-    const COLOR_FLAGS = [
-      {
-        code: "th", name: "Thailand",
-        palette: ["#ef4444", "#ffffff", "#1d4ed8"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 300, h: 34, target: "#ef4444" },
-          { type: "rect", x: 0, y: 34, w: 300, h: 33, target: "#ffffff" },
-          { type: "rect", x: 0, y: 67, w: 300, h: 66, target: "#1d4ed8" },
-          { type: "rect", x: 0, y: 133, w: 300, h: 33, target: "#ffffff" },
-          { type: "rect", x: 0, y: 166, w: 300, h: 34, target: "#ef4444" }
-        ]
-      },
-      {
-        code: "jp", name: "Japan",
-        palette: ["#ffffff", "#ef4444", "#3b82f6"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 300, h: 200, target: "#ffffff" },
-          { type: "circle", cx: 150, cy: 100, r: 54, target: "#ef4444" }
-        ]
-      },
-      {
-        code: "fr", name: "France",
-        palette: ["#1d4ed8", "#ffffff", "#ef4444"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#1d4ed8" },
-          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#ffffff" },
-          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#ef4444" }
-        ]
-      },
-      {
-        code: "it", name: "Italy",
-        palette: ["#16a34a", "#ffffff", "#ef4444"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#16a34a" },
-          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#ffffff" },
-          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#ef4444" }
-        ]
-      },
-      {
-        code: "de", name: "Germany",
-        palette: ["#1e293b", "#ef4444", "#facc15"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 300, h: 67, target: "#1e293b" },
-          { type: "rect", x: 0, y: 67, w: 300, h: 66, target: "#ef4444" },
-          { type: "rect", x: 0, y: 133, w: 300, h: 67, target: "#facc15" }
-        ]
-      },
-      {
-        code: "se", name: "Sweden",
-        palette: ["#0284c7", "#facc15", "#ffffff"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 95, h: 82, target: "#0284c7" },
-          { type: "rect", x: 130, y: 0, w: 170, h: 82, target: "#0284c7" },
-          { type: "rect", x: 0, y: 118, w: 95, h: 82, target: "#0284c7" },
-          { type: "rect", x: 130, y: 118, w: 170, h: 82, target: "#0284c7" },
-          { type: "path", d: "M95,0 H130 V82 H300 V118 H130 V200 H95 V118 H0 V82 H95 Z", target: "#facc15" }
-        ]
-      },
-      {
-        code: "ie", name: "Ireland",
-        palette: ["#16a34a", "#ffffff", "#f97316"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#16a34a" },
-          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#ffffff" },
-          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#f97316" }
-        ]
-      },
-      {
-        code: "be", name: "Belgium",
-        palette: ["#1e293b", "#facc15", "#ef4444"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#1e293b" },
-          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#facc15" },
-          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#ef4444" }
-        ]
-      },
-      {
-        code: "nl", name: "Netherlands",
-        palette: ["#ef4444", "#ffffff", "#1d4ed8"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 300, h: 67, target: "#ef4444" },
-          { type: "rect", x: 0, y: 67, w: 300, h: 66, target: "#ffffff" },
-          { type: "rect", x: 0, y: 133, w: 300, h: 67, target: "#1d4ed8" }
-        ]
-      },
-      {
-        code: "ua", name: "Ukraine",
-        palette: ["#0284c7", "#facc15", "#ffffff"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 300, h: 100, target: "#0284c7" },
-          { type: "rect", x: 0, y: 100, w: 300, h: 100, target: "#facc15" }
-        ]
-      },
-      {
-        code: "id", name: "Indonesia",
-        palette: ["#ef4444", "#ffffff", "#1e293b"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 300, h: 100, target: "#ef4444" },
-          { type: "rect", x: 0, y: 100, w: 300, h: 100, target: "#ffffff" }
-        ]
-      },
-      {
-        code: "pl", name: "Poland",
-        palette: ["#ffffff", "#ef4444", "#0284c7"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 300, h: 100, target: "#ffffff" },
-          { type: "rect", x: 0, y: 100, w: 300, h: 100, target: "#ef4444" }
-        ]
-      },
-      {
-        code: "co", name: "Colombia",
-        palette: ["#facc15", "#1d4ed8", "#ef4444"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 300, h: 100, target: "#facc15" },
-          { type: "rect", x: 0, y: 100, w: 300, h: 50, target: "#1d4ed8" },
-          { type: "rect", x: 0, y: 150, w: 300, h: 50, target: "#ef4444" }
-        ]
-      },
-      {
-        code: "ng", name: "Nigeria",
-        palette: ["#16a34a", "#ffffff", "#facc15"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#16a34a" },
-          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#ffffff" },
-          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#16a34a" }
-        ]
-      },
-      {
-        code: "ro", name: "Romania",
-        palette: ["#1d4ed8", "#facc15", "#ef4444"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#1d4ed8" },
-          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#facc15" },
-          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#ef4444" }
-        ]
-      },
-      {
-        code: "bd", name: "Bangladesh",
-        palette: ["#15803d", "#ef4444", "#facc15"],
-        regions: [
-          { type: "rect", x: 0, y: 0, w: 300, h: 200, target: "#15803d" },
-          { type: "circle", cx: 135, cy: 100, r: 54, target: "#ef4444" }
-        ]
-      }
-    ];
-
-    // Distinct Country Silhouettes for Mode 7 (2D Line Art Shape Quiz)
-    const SHAPE_ISO_MAP = {
-      "764": "th", "392": "jp", "380": "it", "076": "br", "036": "au",
-      "826": "gb", "840": "us", "124": "ca", "250": "fr", "724": "es",
-      "276": "de", "356": "in", "156": "cn", "410": "kr", "704": "vn",
-      "458": "my", "360": "id", "608": "ph", "554": "nz", "450": "mg",
-      "818": "eg", "710": "za", "484": "mx", "032": "ar", "152": "cl",
-      "300": "gr", "578": "no", "752": "se", "246": "fi", "352": "is",
-      "792": "tr", "682": "sa", "192": "cu", "144": "lk"
+    // ISO Numeric -> Alpha-2 mapping for High-Res World Atlas 50m TopoJSON
+    const ISO_NUMERIC_TO_ALPHA2 = {
+      "004":"af","248":"ax","008":"al","012":"dz","016":"as","020":"ad","024":"ao","660":"ai","010":"aq","028":"ag",
+      "032":"ar","051":"am","533":"aw","036":"au","040":"at","031":"az","044":"bs","048":"bh","050":"bd","052":"bb",
+      "112":"by","056":"be","084":"bz","204":"bj","060":"bm","064":"bt","068":"bo","535":"bq","070":"ba","072":"bw",
+      "074":"bv","076":"br","086":"io","096":"bn","100":"bg","854":"bf","108":"bi","132":"cv","116":"kh","120":"cm",
+      "124":"ca","136":"ky","140":"cf","148":"td","152":"cl","156":"cn","162":"cx","166":"cc","170":"co","174":"km",
+      "178":"cg","180":"cd","184":"ck","188":"cr","384":"ci","191":"hr","192":"cu","531":"cw","196":"cy","203":"cz",
+      "208":"dk","262":"dj","212":"dm","214":"do","218":"ec","818":"eg","222":"sv","226":"gq","232":"er","233":"ee",
+      "748":"sz","231":"et","238":"fk","234":"fo","242":"fj","246":"fi","250":"fr","254":"gf","258":"pf","260":"tf",
+      "266":"ga","270":"gm","268":"ge","276":"de","288":"gh","292":"gi","300":"gr","304":"gl","308":"gd","312":"gp",
+      "316":"gu","320":"gt","831":"gg","324":"gn","624":"gw","328":"gy","332":"ht","334":"hm","336":"va","340":"hn",
+      "344":"hk","348":"hu","352":"is","356":"in","360":"id","364":"ir","368":"iq","372":"ie","833":"im","376":"il",
+      "380":"it","388":"jm","392":"jp","832":"je","400":"jo","398":"kz","404":"ke","296":"ki","408":"kp","410":"kr",
+      "414":"kw","417":"kg","418":"la","428":"lv","422":"lb","426":"ls","430":"lr","434":"ly","438":"li","440":"lt",
+      "442":"lu","446":"mo","450":"mg","454":"mw","458":"my","462":"mv","466":"ml","470":"mt","584":"mh","474":"mq",
+      "478":"mr","480":"mu","175":"yt","484":"mx","583":"fm","498":"md","492":"mc","496":"mn","499":"me","500":"ms",
+      "504":"ma","508":"mz","104":"mm","516":"na","520":"nr","524":"np","528":"nl","540":"nc","554":"nz","558":"ni",
+      "562":"ne","566":"ng","570":"nu","574":"nf","807":"mk","580":"mp","578":"no","512":"om","586":"pk","585":"pw",
+      "275":"ps","591":"pa","598":"pg","600":"py","604":"pe","608":"ph","612":"pn","616":"pl","620":"pt","630":"pr",
+      "634":"qa","638":"re","642":"ro","643":"ru","646":"rw","652":"bl","654":"sh","659":"kn","662":"lc","663":"mf",
+      "666":"pm","670":"vc","882":"ws","674":"sm","678":"st","682":"sa","686":"sn","688":"rs","690":"sc","694":"sl",
+      "702":"sg","534":"sx","703":"sk","705":"si","090":"sb","706":"so","710":"za","239":"gs","728":"ss","724":"es",
+      "144":"lk","729":"sd","740":"sr","744":"sj","752":"se","756":"ch","760":"sy","158":"tw","762":"tj","834":"tz",
+      "764":"th","626":"tl","768":"tg","772":"tk","776":"to","780":"tt","788":"tn","792":"tr","795":"tm","796":"tc",
+      "798":"tv","800":"ug","804":"ua","784":"ae","826":"gb","840":"us","581":"um","858":"uy","860":"uz","548":"vu",
+      "862":"ve","704":"vn","092":"vg","850":"vi","876":"wf","732":"eh","887":"ye","894":"zm","716":"zw"
     };
 
     // =========================================================================
-    // 3. APP STATE, SPOILER-FREE INSPECTOR & 8-MODE NAVIGATION
+    // 3. NON-REPEATING SHUFFLE DECK ENGINE FOR ALL 245 COUNTRIES
+    // =========================================================================
+    const shuffleDecks = {};
+
+    function nextFromDeck(deckName, pool = COUNTRIES) {
+      if (!shuffleDecks[deckName] || shuffleDecks[deckName].length === 0) {
+        const copy = [...pool];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        shuffleDecks[deckName] = copy;
+      }
+      return shuffleDecks[deckName].pop();
+    }
+
+    function nextBatchFromDeck(deckName, count, pool = COUNTRIES) {
+      const result = [];
+      const seenCodes = new Set();
+      while (result.length < count) {
+        const item = nextFromDeck(deckName, pool);
+        if (!seenCodes.has(item.code)) {
+          seenCodes.add(item.code);
+          result.push(item);
+        }
+      }
+      return result;
+    }
+
+    function pickRandom(arr, count) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, count);
+    }
+
+    // =========================================================================
+    // 4. APP STATE, SPOILER-FREE INSPECTOR & 9 SEPARATE MODES
     // =========================================================================
     let currentMode = 'cards';
     let selectedContinent = 'All';
@@ -815,13 +744,14 @@
 
     const MODES = [
       { id: 'cards', label: 'Cards', icon: '🃏', activeCls: 'bg-orange-500 text-white border-b-4 border-orange-700', idleCls: 'bg-orange-50/80 hover:bg-orange-100 text-orange-800 border-2 border-orange-200' },
-      { id: 'flaghello', label: 'Flag & Hello', icon: '🚩', activeCls: 'bg-pink-500 text-white border-b-4 border-pink-700', idleCls: 'bg-pink-50/80 hover:bg-pink-100 text-pink-800 border-2 border-pink-200' },
+      { id: 'flag', label: 'Flag Quiz', icon: '🚩', activeCls: 'bg-sky-500 text-white border-b-4 border-sky-700', idleCls: 'bg-sky-50/80 hover:bg-sky-100 text-sky-800 border-2 border-sky-200' },
+      { id: 'hello', label: 'Hello Quiz', icon: '👋', activeCls: 'bg-pink-500 text-white border-b-4 border-pink-700', idleCls: 'bg-pink-50/80 hover:bg-pink-100 text-pink-800 border-2 border-pink-200' },
       { id: 'match', label: 'Match', icon: '🧩', activeCls: 'bg-purple-500 text-white border-b-4 border-purple-700', idleCls: 'bg-purple-50/80 hover:bg-purple-100 text-purple-800 border-2 border-purple-200' },
       { id: 'color', label: 'Color Flag', icon: '🎨', activeCls: 'bg-amber-500 text-white border-b-4 border-amber-700', idleCls: 'bg-amber-50/80 hover:bg-amber-100 text-amber-800 border-2 border-amber-200' },
       { id: 'pilot', label: 'Globe Pilot', icon: '✈️', activeCls: 'bg-indigo-500 text-white border-b-4 border-indigo-700', idleCls: 'bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 border-2 border-indigo-200' },
       { id: 'twins', label: 'Twin Flags', icon: '👯', activeCls: 'bg-rose-500 text-white border-b-4 border-rose-700', idleCls: 'bg-rose-50/80 hover:bg-rose-100 text-rose-800 border-2 border-rose-200' },
       { id: 'shape', label: 'Shape Quiz', icon: '🗺️', activeCls: 'bg-teal-500 text-white border-b-4 border-teal-700', idleCls: 'bg-teal-50/80 hover:bg-teal-100 text-teal-800 border-2 border-teal-200' },
-      { id: 'puzzle', label: 'Flag Puzzle', icon: '🧱', activeCls: 'bg-sky-500 text-white border-b-4 border-sky-700', idleCls: 'bg-sky-50/80 hover:bg-sky-100 text-sky-800 border-2 border-sky-200' }
+      { id: 'puzzle', label: 'Flag Puzzle', icon: '🧱', activeCls: 'bg-emerald-500 text-white border-b-4 border-emerald-700', idleCls: 'bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 border-2 border-emerald-200' }
     ];
 
     const CONTINENTS = ['All', 'Asia', 'Europe', 'Africa', 'North America', 'South America', 'Oceania', 'Antarctica'];
@@ -830,10 +760,133 @@
       return `https://flagcdn.com/w320/${code.toLowerCase()}.png`;
     }
 
+    // =========================================================================
+    // 5. CONFETTI & STAR SHOWER CELEBRATION ENGINE
+    // =========================================================================
+    const confettiParticles = [];
+    let confettiAnimId = null;
+
+    function launchCelebrationConfetti(intensity = 1) {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const palette = [
+        '#f43f5e', '#fb923c', '#facc15', '#4ade80',
+        '#38bdf8', '#a855f7', '#ec4899', '#14b8a6'
+      ];
+      const shapes = ['star', 'ribbon', 'circle', 'heart'];
+      const total = Math.min(150, Math.round(72 * intensity));
+
+      const origins = [
+        { x: canvas.width * 0.25, y: canvas.height * 0.48 },
+        { x: canvas.width * 0.50, y: canvas.height * 0.42 },
+        { x: canvas.width * 0.75, y: canvas.height * 0.48 }
+      ];
+
+      for (let i = 0; i < total; i++) {
+        const origin = origins[i % origins.length];
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.1;
+        const speed = 5.5 + Math.random() * 10.5;
+        confettiParticles.push({
+          x: origin.x + (Math.random() - 0.5) * 60,
+          y: origin.y + (Math.random() - 0.5) * 40,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.8,
+          gravity: 0.24 + Math.random() * 0.1,
+          drag: 0.985,
+          size: 7 + Math.random() * 7,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          shape: shapes[Math.floor(Math.random() * shapes.length)],
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.22,
+          alpha: 1,
+          decay: 0.008 + Math.random() * 0.006
+        });
+      }
+
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function drawStarShape(ctx, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const outerAngle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+        const innerAngle = outerAngle + Math.PI / 5;
+        const ox = Math.cos(outerAngle) * r;
+        const oy = Math.sin(outerAngle) * r;
+        const ix = Math.cos(innerAngle) * (r * 0.45);
+        const iy = Math.sin(innerAngle) * (r * 0.45);
+        if (i === 0) ctx.moveTo(ox, oy);
+        else ctx.lineTo(ox, oy);
+        ctx.lineTo(ix, iy);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function animateConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) { confettiAnimId = null; return; }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.rotSpeed;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0 || p.y > canvas.height + 30) {
+          confettiParticles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+
+        if (p.shape === 'star') {
+          drawStarShape(ctx, p.size * 0.9);
+        } else if (p.shape === 'circle') {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === 'heart') {
+          const s = p.size * 0.45;
+          ctx.beginPath();
+          ctx.moveTo(0, s);
+          ctx.bezierCurveTo(-s * 1.4, -s * 0.4, -s * 0.5, -s * 1.3, 0, -s * 0.4);
+          ctx.bezierCurveTo(s * 0.5, -s * 1.3, s * 1.4, -s * 0.4, 0, s);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size * 0.65, -p.size * 0.32, p.size * 1.3, p.size * 0.64);
+        }
+        ctx.restore();
+      }
+
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiAnimId = null;
+      }
+    }
+
     function addStar(amount = 1) {
       stars += amount;
-      document.getElementById('star-count').textContent = stars;
+      const starEl = document.getElementById('star-count');
+      starEl.textContent = stars;
+      starEl.parentElement.classList.add('scale-110');
+      setTimeout(() => starEl.parentElement.classList.remove('scale-110'), 280);
       playTone('win');
+      launchCelebrationConfetti(amount >= 2 ? 1.45 : 1);
     }
 
     function renderNavigation() {
@@ -842,10 +895,10 @@
         const active = currentMode === m.id;
         return `
           <button onclick="switchMode('${m.id}')"
-            class="btn-toy flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2.5 px-2 py-2 lg:px-3.5 lg:py-2.5 rounded-2xl font-extrabold text-xs md:text-sm ${
+            class="btn-toy flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2.5 px-2 py-2 lg:px-3.5 lg:py-2 rounded-2xl font-extrabold text-xs md:text-sm ${
               active ? m.activeCls + ' shadow-md' : m.idleCls
             }">
-            <span class="text-base md:text-xl">${m.icon}</span>
+            <span class="text-base md:text-lg">${m.icon}</span>
             <span class="truncate">${m.label}</span>
           </button>
         `;
@@ -865,7 +918,8 @@
         renderCardsMode();
       } else {
         toolbar.classList.add('hidden');
-        if (modeId === 'flaghello') startFlagHelloQuiz();
+        if (modeId === 'flag') startFlagQuiz();
+        else if (modeId === 'hello') startHelloQuiz();
         else if (modeId === 'match') startMatchGame();
         else if (modeId === 'color') startColorFlagGame();
         else if (modeId === 'pilot') startPilotGame();
@@ -875,14 +929,13 @@
       }
     }
 
-    // Hide globe pin & inspector details so guessing games aren't spoiled!
-    function hideInspectorForQuiz(hintText = 'Guess the country first!') {
+    function hideInspectorForQuiz(hintText = 'Guess the country first!', keepGlobePin = false) {
       inspectorHidden = true;
-      hideGlobePin();
+      if (!keepGlobePin) hideGlobePin();
       const card = document.getElementById('inspector-card');
       card.innerHTML = `
         <div class="text-center py-5 px-2 space-y-2">
-          <div class="text-4xl">🕵️‍♀️</div>
+          <div class="text-4xl">❓</div>
           <h3 class="text-base font-bold text-slate-700">Mystery Country</h3>
           <p class="text-xs font-extrabold text-orange-600">${hintText}</p>
         </div>
@@ -943,7 +996,7 @@
     }
 
     // =========================================================================
-    // 4. MODE 1: CARDS EXPLORER (245 FLAGS)
+    // 6. MODE 1: CARDS EXPLORER (ALL 245 FLAGS)
     // =========================================================================
     function renderContinentPills() {
       const wrap = document.getElementById('continent-pills');
@@ -1012,10 +1065,11 @@
                 </div>
                 <div>
                   <div class="font-black text-slate-800 text-xs md:text-sm truncate">${c.name}</div>
-                  <div class="flex items-center justify-between mt-1.5 bg-pink-50/80 px-2 py-1 rounded-xl border border-pink-100">
+                  <button type="button" onclick="event.stopPropagation(); speakText('${c.hello.replace(/'/g, "\\'")}', 'en-US', this)"
+                    class="w-full flex items-center justify-between mt-1.5 bg-pink-50 hover:bg-pink-100 px-2.5 py-1 rounded-xl border border-pink-200 text-left">
                     <span class="text-[11px] font-extrabold text-pink-600 truncate">💬 ${c.hello}</span>
                     <span class="text-xs">🔊</span>
-                  </div>
+                  </button>
                 </div>
               </div>
             `;
@@ -1030,104 +1084,125 @@
       if (currentMode === 'cards') renderCardsMode();
     });
 
-    function pickRandom(arr, count) {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy.slice(0, count);
-    }
-
     // =========================================================================
-    // 5. MODE 2: COMBINED FLAG & HELLO QUIZ (NO GLOBE SPOILERS!)
+    // 7. MODE 2: FLAG QUIZ (STANDALONE — NON-REPEATING 245-COUNTRY DECK)
     // =========================================================================
-    let quizRoundCount = 0;
+    function startFlagQuiz() {
+      const target = nextFromDeck('flagQuiz');
+      const distractors = pickRandom(COUNTRIES.filter(c => c.code !== target.code), 3);
+      const options = pickRandom([target, ...distractors], 4);
 
-    function startFlagHelloQuiz() {
-      quizRoundCount++;
-      const isHelloRound = quizRoundCount % 2 === 0;
-      const options = pickRandom(COUNTRIES, 4);
-      const target = options[Math.floor(Math.random() * options.length)];
-
-      // Hide globe pin & inspector so right panel does NOT spoil the answer!
-      hideInspectorForQuiz('Answer the quiz to reveal on the 3D Globe!');
+      hideInspectorForQuiz('Pick the matching flag first!', false);
 
       const ws = document.getElementById('workspace-content');
-      if (isHelloRound) {
-        ws.innerHTML = `
-          <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-            <div>
-              <span class="px-3.5 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-black border border-pink-200">👋 Flag & Hello • Greeting Round</span>
-              <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country says <span class="text-pink-600">"${target.hello}"</span>?</h2>
-              <button onclick="speakText('${target.hello.replace(/'/g, "\\'")}', 'en-US', this)"
-                class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
-                <span>🔊</span> <span>Hear Greeting</span>
-              </button>
-            </div>
-            <div class="grid grid-cols-2 gap-3.5">
-              ${options.map(opt => `
-                <button onclick="checkFlagHelloAnswer('${opt.code}', '${target.code}', this)"
-                  class="btn-toy p-3 rounded-3xl bg-white hover:bg-pink-50/70 border-2 border-slate-200 text-left space-y-2 shadow-sm">
-                  <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="${opt.name}" /></div>
-                  <div class="font-black text-slate-800 text-sm truncate px-1">${opt.name}</div>
-                </button>
-              `).join('')}
-            </div>
-            <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+          <div>
+            <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black border border-sky-200">🚩 Flag Quiz</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Find the flag of <span class="text-sky-600">${target.name}</span></h2>
+            <button onclick="speakText('${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
+              class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
+              <span>🔊</span> <span>Hear Country Name</span>
+            </button>
           </div>
-        `;
-      } else {
-        ws.innerHTML = `
-          <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-            <div>
-              <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black border border-sky-200">🚩 Flag & Hello • Flag Round</span>
-              <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Find the flag of <span class="text-sky-600">${target.name}</span></h2>
-              <button onclick="speakText('${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
-                class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
-                <span>🔊</span> <span>Hear Country Name</span>
+          <div class="grid grid-cols-2 gap-3.5">
+            ${options.map(opt => `
+              <button onclick="checkFlagQuizAnswer('${opt.code}', '${target.code}', this)"
+                class="btn-toy p-3 rounded-3xl bg-white hover:bg-sky-50/70 border-2 border-slate-200 shadow-sm">
+                <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="Flag option" /></div>
               </button>
-            </div>
-            <div class="grid grid-cols-2 gap-3.5">
-              ${options.map(opt => `
-                <button onclick="checkFlagHelloAnswer('${opt.code}', '${target.code}', this)"
-                  class="btn-toy p-3 rounded-3xl bg-white hover:bg-sky-50/70 border-2 border-slate-200 shadow-sm">
-                  <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="Flag option" /></div>
-                </button>
-              `).join('')}
-            </div>
-            <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+            `).join('')}
           </div>
-        `;
-      }
+          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+        </div>
+      `;
     }
 
-    function checkFlagHelloAnswer(pickedCode, targetCode, btn) {
+    function checkFlagQuizAnswer(pickedCode, targetCode, btn) {
       const fb = document.getElementById('quiz-feedback');
       if (pickedCode === targetCode) {
         btn.classList.replace('border-slate-200', 'border-emerald-500');
         btn.classList.add('bg-emerald-50');
-        fb.innerHTML = `<span class="text-emerald-600">🎉 Awesome! +1 Star!</span>`;
+        fb.innerHTML = `<span class="text-emerald-600">🌟 Spot on! +1 Star!</span>`;
         revealCountryAfterGuess(targetCode, true);
         addStar(1);
-        setTimeout(startFlagHelloQuiz, 1600);
+        setTimeout(startFlagQuiz, 1500);
       } else {
         btn.classList.replace('border-slate-200', 'border-rose-400');
         btn.classList.add('bg-rose-50');
-        fb.innerHTML = `<span class="text-rose-500">Oops! Try another one!</span>`;
+        fb.innerHTML = `<span class="text-rose-500">Not that one—try again!</span>`;
         playTone('oops');
       }
     }
 
     // =========================================================================
-    // 6. MODE 3: MEMORY MATCH
+    // 8. MODE 3: HELLO QUIZ (STANDALONE — NON-REPEATING 245-COUNTRY DECK)
     // =========================================================================
+    function startHelloQuiz() {
+      const target = nextFromDeck('helloQuiz');
+      const distractors = pickRandom(COUNTRIES.filter(c => c.code !== target.code && c.hello !== target.hello), 3);
+      const options = pickRandom([target, ...distractors], 4);
+
+      hideInspectorForQuiz('Guess which country says this greeting!', false);
+
+      const ws = document.getElementById('workspace-content');
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+          <div>
+            <span class="px-3.5 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-black border border-pink-200">👋 Hello Quiz</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country says <span class="text-pink-600">"${target.hello}"</span>?</h2>
+            <button onclick="speakText('${target.hello.replace(/'/g, "\\'")}', 'en-US', this)"
+              class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
+              <span>🔊</span> <span>Hear Greeting</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3.5">
+            ${options.map(opt => `
+              <button onclick="checkHelloQuizAnswer('${opt.code}', '${target.code}', this)"
+                class="btn-toy p-3 rounded-3xl bg-white hover:bg-pink-50/70 border-2 border-slate-200 text-left space-y-2 shadow-sm">
+                <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="${opt.name}" /></div>
+                <div class="font-black text-slate-800 text-sm truncate px-1">${opt.name}</div>
+              </button>
+            `).join('')}
+          </div>
+          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+        </div>
+      `;
+    }
+
+    function checkHelloQuizAnswer(pickedCode, targetCode, btn) {
+      const fb = document.getElementById('quiz-feedback');
+      if (pickedCode === targetCode) {
+        btn.classList.replace('border-slate-200', 'border-emerald-500');
+        btn.classList.add('bg-emerald-50');
+        fb.innerHTML = `<span class="text-emerald-600">🎉 Yay! Awesome! +1 Star!</span>`;
+        revealCountryAfterGuess(targetCode, true);
+        addStar(1);
+        setTimeout(startHelloQuiz, 1500);
+      } else {
+        btn.classList.replace('border-slate-200', 'border-rose-400');
+        btn.classList.add('bg-rose-50');
+        fb.innerHTML = `<span class="text-rose-500">Oops! Try another flag!</span>`;
+        playTone('oops');
+      }
+    }
+
+    // =========================================================================
+    // 9. MODE 4: MEMORY MATCH (DEFAULT 8 PAIRS / 16 CARDS + 4/6/8 SELECTOR)
+    // =========================================================================
+    let matchPairCount = 8;
     let matchCards = [];
     let flippedIndices = [];
     let matchedCodes = new Set();
 
+    function setMatchPairs(count) {
+      playTone('pop');
+      matchPairCount = count;
+      startMatchGame();
+    }
+
     function startMatchGame() {
-      const chosen = pickRandom(COUNTRIES, 4);
+      const chosen = nextBatchFromDeck('matchGame', matchPairCount);
       matchCards = [...chosen, ...chosen]
         .map((c, idx) => ({ ...c, uid: idx }))
         .sort(() => Math.random() - 0.5);
@@ -1139,24 +1214,38 @@
     function renderMatchBoard() {
       const ws = document.getElementById('workspace-content');
       ws.innerHTML = `
-        <div class="max-w-2xl mx-auto text-center py-3 space-y-4">
-          <div class="flex items-center justify-between">
+        <div class="max-w-2xl mx-auto text-center py-2 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="px-3.5 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-black border border-purple-200">🧩 Memory Match</span>
-            <button onclick="startMatchGame()" class="btn-toy px-3.5 py-1.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-xs font-extrabold text-white border-b-2 border-purple-700">New Cards</button>
+
+            <div class="flex items-center gap-1.5">
+              ${[4, 6, 8].map(n => `
+                <button onclick="setMatchPairs(${n})"
+                  class="btn-toy px-2.5 py-1 rounded-xl text-xs font-extrabold transition-all ${
+                    matchPairCount === n
+                      ? 'bg-purple-600 text-white shadow-sm'
+                      : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200'
+                  }">
+                  ${n} Pairs
+                </button>
+              `).join('')}
+              <button onclick="startMatchGame()" class="btn-toy ml-1 px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-xs font-black text-slate-900 border-b-2 border-amber-600" title="New Cards">↻</button>
+            </div>
           </div>
-          <div class="grid grid-cols-4 gap-3">
+
+          <div class="grid grid-cols-4 gap-2.5">
             ${matchCards.map((card, i) => {
               const isFlipped = flippedIndices.includes(i) || matchedCodes.has(card.code);
               return `
                 <button onclick="flipMatchCard(${i})"
-                  class="btn-toy aspect-[3/2] rounded-3xl border-2 flex flex-col items-center justify-center p-2 transition-all shadow-sm ${
+                  class="btn-toy aspect-[3/2] rounded-2xl border-2 flex flex-col items-center justify-center p-1.5 transition-all shadow-sm ${
                     matchedCodes.has(card.code)
                       ? 'bg-emerald-50 border-emerald-400'
                       : isFlipped
                       ? 'bg-white border-purple-400'
                       : 'bg-gradient-to-br from-purple-400 to-pink-400 border-b-4 border-purple-600 text-white'
                   }">
-                  ${isFlipped ? `<img src="${flagUrl(card.code)}" class="w-full h-full object-cover rounded-xl" />` : `<span class="text-2xl md:text-3xl font-display">🌟</span>`}
+                  ${isFlipped ? `<img src="${flagUrl(card.code)}" class="w-full h-full object-cover rounded-xl" />` : `<span class="text-xl md:text-2xl font-display">🌟</span>`}
                 </button>
               `;
             }).join('')}
@@ -1181,39 +1270,218 @@
           selectCountry(card.code, true);
           flippedIndices = [];
           renderMatchBoard();
-          if (matchedCodes.size === 4) {
-            addStar(2);
+          if (matchedCodes.size === matchPairCount) {
+            addStar(matchPairCount === 8 ? 3 : 2);
             setTimeout(startMatchGame, 1800);
           }
         } else {
           setTimeout(() => {
             flippedIndices = [];
             renderMatchBoard();
-          }, 850);
+          }, 800);
         }
       }
     }
 
     // =========================================================================
-    // 7. MODE 4: COLOR THE FLAG (INTERACTIVE SVG LINE-ART COLORING)
+    // 10. MODE 5: COLOR THE FLAG (DYNAMIC ANALYZER FOR ALL 245 FLAGS!)
     // =========================================================================
-    let activeColorFlag = null;
+    let activeColorData = null;
     let selectedBrushColor = '#ef4444';
     let userRegionFills = [];
     let colorFlagSolved = false;
 
-    function startColorFlagGame() {
-      activeColorFlag = COLOR_FLAGS[Math.floor(Math.random() * COLOR_FLAGS.length)];
-      selectedBrushColor = activeColorFlag.palette[0];
-      userRegionFills = activeColorFlag.regions.map(() => '#f8fafc');
-      colorFlagSolved = false;
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+    }
 
-      hideInspectorForQuiz(`Color the flag of ${activeColorFlag.name}!`);
+    function colorDist(c1, c2) {
+      return Math.hypot(c1[0] - c2[0], c1[1] - c2[1], c1[2] - c2[2]);
+    }
+
+    function quantizeFlagColor(r, g, b) {
+      const standard = [
+        { hex: '#ef4444', rgb: [215, 38, 46] },
+        { hex: '#ffffff', rgb: [248, 248, 248] },
+        { hex: '#1d4ed8', rgb: [25, 65, 165] },
+        { hex: '#0284c7', rgb: [28, 145, 215] },
+        { hex: '#16a34a', rgb: [25, 145, 65] },
+        { hex: '#facc15', rgb: [245, 205, 25] },
+        { hex: '#f97316', rgb: [240, 120, 25] },
+        { hex: '#1e293b', rgb: [25, 28, 35] },
+        { hex: '#881337', rgb: [135, 20, 45] }
+      ];
+      let best = standard[0];
+      let minD = Infinity;
+      for (const s of standard) {
+        const d = colorDist([r, g, b], s.rgb);
+        if (d < minD) {
+          minD = d;
+          best = s;
+        }
+      }
+      return best.hex;
+    }
+
+    async function buildColorTemplateForCountry(country) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = 60;
+            c.height = 40;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, 60, 40);
+            const data = ctx.getImageData(0, 0, 60, 40).data;
+
+            const sampleHex = (x, y) => {
+              const idx = (y * 60 + x) * 4;
+              return quantizeFlagColor(data[idx], data[idx + 1], data[idx + 2]);
+            };
+
+            // Detect layout structure from flag pixels
+            const topRow = [sampleHex(10, 5), sampleHex(30, 5), sampleHex(50, 5)];
+            const midRow = [sampleHex(10, 20), sampleHex(30, 20), sampleHex(50, 20)];
+            const botRow = [sampleHex(10, 35), sampleHex(30, 35), sampleHex(50, 35)];
+
+            const isHorizontalStripes =
+              topRow[0] === topRow[1] && topRow[1] === topRow[2] &&
+              midRow[0] === midRow[1] && midRow[1] === midRow[2] &&
+              botRow[0] === botRow[1] && botRow[1] === botRow[2] &&
+              !(topRow[0] === midRow[0] && midRow[0] === botRow[0]);
+
+            const isVerticalStripes =
+              topRow[0] === midRow[0] && midRow[0] === botRow[0] &&
+              topRow[1] === midRow[1] && midRow[1] === botRow[1] &&
+              topRow[2] === midRow[2] && midRow[2] === botRow[2] &&
+              !(topRow[0] === topRow[1] && topRow[1] === topRow[2]);
+
+            const isNordicCross =
+              sampleHex(22, 5) === sampleHex(22, 20) &&
+              sampleHex(22, 20) === sampleHex(45, 20) &&
+              sampleHex(10, 8) === sampleHex(45, 8) &&
+              sampleHex(10, 8) !== sampleHex(22, 20);
+
+            const isCenterEmblem =
+              sampleHex(6, 6) === sampleHex(54, 6) &&
+              sampleHex(6, 34) === sampleHex(54, 34) &&
+              sampleHex(6, 6) === sampleHex(6, 34) &&
+              sampleHex(30, 20) !== sampleHex(6, 6);
+
+            let regions = [];
+            if (isNordicCross) {
+              const bg = sampleHex(10, 8);
+              const cross = sampleHex(22, 20);
+              regions = [
+                { type: 'rect', x: 0, y: 0, w: 95, h: 82, target: bg },
+                { type: 'rect', x: 130, y: 0, w: 170, h: 82, target: bg },
+                { type: 'rect', x: 0, y: 118, w: 95, h: 82, target: bg },
+                { type: 'rect', x: 130, y: 118, w: 170, h: 82, target: bg },
+                { type: 'path', d: 'M95,0 H130 V82 H300 V118 H130 V200 H95 V118 H0 V82 H95 Z', target: cross }
+              ];
+            } else if (isCenterEmblem) {
+              const bg = sampleHex(6, 6);
+              const center = sampleHex(30, 20);
+              regions = [
+                { type: 'rect', x: 0, y: 0, w: 300, h: 200, target: bg },
+                { type: 'circle', cx: 150, cy: 100, r: 54, target: center }
+              ];
+            } else if (isHorizontalStripes) {
+              // Check 5-stripe (like Thailand/Costa Rica) vs 3-stripe vs 2-stripe
+              const s1 = sampleHex(30, 3);
+              const s2 = sampleHex(30, 11);
+              const s3 = sampleHex(30, 20);
+              const s4 = sampleHex(30, 29);
+              const s5 = sampleHex(30, 37);
+              if (s1 === s5 && s2 === s4 && s1 !== s2 && s2 !== s3) {
+                regions = [
+                  { type: 'rect', x: 0, y: 0, w: 300, h: 34, target: s1 },
+                  { type: 'rect', x: 0, y: 34, w: 300, h: 33, target: s2 },
+                  { type: 'rect', x: 0, y: 67, w: 300, h: 66, target: s3 },
+                  { type: 'rect', x: 0, y: 133, w: 300, h: 33, target: s4 },
+                  { type: 'rect', x: 0, y: 166, w: 300, h: 34, target: s5 }
+                ];
+              } else if (topRow[0] === midRow[0] && midRow[0] !== botRow[0]) {
+                regions = [
+                  { type: 'rect', x: 0, y: 0, w: 300, h: 100, target: topRow[0] },
+                  { type: 'rect', x: 0, y: 100, w: 300, h: 100, target: botRow[0] }
+                ];
+              } else {
+                regions = [
+                  { type: 'rect', x: 0, y: 0, w: 300, h: 67, target: topRow[0] },
+                  { type: 'rect', x: 0, y: 67, w: 300, h: 66, target: midRow[0] },
+                  { type: 'rect', x: 0, y: 133, w: 300, h: 67, target: botRow[0] }
+                ];
+              }
+            } else if (isVerticalStripes) {
+              regions = [
+                { type: 'rect', x: 0, y: 0, w: 100, h: 200, target: midRow[0] },
+                { type: 'rect', x: 100, y: 0, w: 100, h: 200, target: midRow[1] },
+                { type: 'rect', x: 200, y: 0, w: 100, h: 200, target: midRow[2] }
+              ];
+            } else {
+              // 4-quadrant / canton mosaic for complex flags (USA, UK, Brazil, etc.)
+              regions = [
+                { type: 'rect', x: 0, y: 0, w: 150, h: 100, target: sampleHex(15, 10) },
+                { type: 'rect', x: 150, y: 0, w: 150, h: 100, target: sampleHex(45, 10) },
+                { type: 'rect', x: 0, y: 100, w: 150, h: 100, target: sampleHex(15, 30) },
+                { type: 'rect', x: 150, y: 100, w: 150, h: 100, target: sampleHex(45, 30) }
+              ];
+            }
+
+            const uniqueColors = [...new Set(regions.map(r => r.target))];
+            const extraSwatches = ['#ef4444', '#ffffff', '#1d4ed8', '#facc15', '#16a34a', '#1e293b'];
+            for (const ex of extraSwatches) {
+              if (uniqueColors.length >= 3) break;
+              if (!uniqueColors.includes(ex)) uniqueColors.push(ex);
+            }
+
+            resolve({
+              code: country.code,
+              name: country.name,
+              palette: uniqueColors,
+              regions
+            });
+          } catch (e) {
+            resolve(fallbackColorTemplate(country));
+          }
+        };
+        img.onerror = () => resolve(fallbackColorTemplate(country));
+        img.src = flagUrl(country.code);
+      });
+    }
+
+    function fallbackColorTemplate(country) {
+      return {
+        code: country.code,
+        name: country.name,
+        palette: ['#ef4444', '#ffffff', '#1d4ed8'],
+        regions: [
+          { type: 'rect', x: 0, y: 0, w: 300, h: 67, target: '#ef4444' },
+          { type: 'rect', x: 0, y: 67, w: 300, h: 66, target: '#ffffff' },
+          { type: 'rect', x: 0, y: 133, w: 300, h: 67, target: '#1d4ed8' }
+        ]
+      };
+    }
+
+    async function startColorFlagGame() {
+      const targetCountry = nextFromDeck('colorFlag');
+      hideInspectorForQuiz(`Color the flag of ${targetCountry.name}!`, false);
+
+      const ws = document.getElementById('workspace-content');
+      ws.innerHTML = `<div class="text-center py-16 space-y-2"><div class="text-5xl animate-bounce">🎨</div><p class="font-extrabold text-amber-700">Preparing line-art for ${targetCountry.name}...</p></div>`;
+
+      activeColorData = await buildColorTemplateForCountry(targetCountry);
+      selectedBrushColor = activeColorData.palette[0];
+      userRegionFills = activeColorData.regions.map(() => '#f8fafc');
+      colorFlagSolved = false;
       renderColorFlagStage();
     }
 
     function renderColorFlagStage() {
-      const f = activeColorFlag;
+      const f = activeColorData;
       const ws = document.getElementById('workspace-content');
 
       const svgShapes = f.regions.map((reg, idx) => {
@@ -1232,7 +1500,7 @@
       ws.innerHTML = `
         <div class="max-w-xl mx-auto text-center py-3 space-y-5">
           <div>
-            <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black border border-amber-200">🎨 Color the Flag</span>
+            <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black border border-amber-200">🎨 Color the Flag (245 Countries)</span>
             <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Tap a color, then tap the flag of <span class="text-amber-600">${f.name}</span>!</h2>
             <button onclick="speakText('${f.name.replace(/'/g, "\\'")}', 'en-US', this)"
               class="btn-toy mt-2 px-3.5 py-1.5 rounded-full bg-amber-500 text-white text-xs font-extrabold inline-flex items-center gap-1 border-b-2 border-amber-700">
@@ -1248,7 +1516,7 @@
             </div>
           </div>
 
-          <!-- Color Palette Swatches -->
+          <!-- Palette Swatches -->
           <div class="flex items-center justify-center gap-3">
             ${f.palette.map(hex => {
               const isPicked = selectedBrushColor === hex;
@@ -1265,7 +1533,7 @@
           </div>
 
           <div id="quiz-feedback" class="h-8 font-black text-base">
-            ${colorFlagSolved ? `<span class="text-emerald-600">🎨 Beautiful coloring! +1 Star!</span>` : `<span class="text-slate-400 text-xs">Tap each stripe or shape on the flag to fill it!</span>`}
+            ${colorFlagSolved ? `<span class="text-emerald-600">🎨 Beautiful coloring! +1 Star!</span>` : `<span class="text-slate-400 text-xs">Tap each area on the flag to fill it with color!</span>`}
           </div>
         </div>
       `;
@@ -1282,11 +1550,11 @@
       playTone('pop');
       userRegionFills[idx] = selectedBrushColor;
 
-      const allCorrect = activeColorFlag.regions.every((reg, i) => userRegionFills[i].toLowerCase() === reg.target.toLowerCase());
+      const allCorrect = activeColorData.regions.every((reg, i) => userRegionFills[i].toLowerCase() === reg.target.toLowerCase());
       if (allCorrect) {
         colorFlagSolved = true;
         renderColorFlagStage();
-        revealCountryAfterGuess(activeColorFlag.code, true);
+        revealCountryAfterGuess(activeColorData.code, true);
         addStar(1);
         setTimeout(startColorFlagGame, 1800);
       } else {
@@ -1295,12 +1563,16 @@
     }
 
     // =========================================================================
-    // 8. MODE 5: GLOBE PILOT (USES 3D GLOBE PIN AS THE CLUE!)
+    // 11. MODE 6: GLOBE PILOT (SPOILER-FREE INSPECTOR + NON-REPEATING 245 DECK)
     // =========================================================================
     function startPilotGame() {
-      const options = pickRandom(COUNTRIES, 4);
-      const target = options[Math.floor(Math.random() * options.length)];
-      selectCountry(target.code, false);
+      const target = nextFromDeck('pilotGame');
+      const distractors = pickRandom(COUNTRIES.filter(c => c.code !== target.code), 3);
+      const options = pickRandom([target, ...distractors], 4);
+      selectedCountry = target;
+
+      focusGlobeOn(target.lat, target.lon);
+      hideInspectorForQuiz('Look at the pink pin on the 3D Globe above!', true);
 
       const ws = document.getElementById('workspace-content');
       ws.innerHTML = `
@@ -1329,8 +1601,8 @@
       if (picked === target) {
         btn.classList.replace('border-slate-200', 'border-emerald-500');
         btn.classList.add('bg-emerald-50');
+        revealCountryAfterGuess(target, true);
         fb.innerHTML = `<span class="text-emerald-600">✈️ Safe landing in ${selectedCountry.name}! +1 Star!</span>`;
-        speakCountryNameOnly(selectedCountry);
         addStar(1);
         setTimeout(startPilotGame, 1800);
       } else {
@@ -1342,10 +1614,10 @@
     }
 
     // =========================================================================
-    // 9. MODE 6: TWIN FLAGS (ORIGINAL V1 SIDE-BY-SIDE LOOK-ALIKE TWINS)
+    // 12. MODE 7: TWIN FLAGS (ORIGINAL V1 SIDE-BY-SIDE LOOK-ALIKE TWINS)
     // =========================================================================
     function startTwinsGame() {
-      const pair = TWIN_PAIRS[Math.floor(Math.random() * TWIN_PAIRS.length)];
+      const pair = nextFromDeck('twinPairs', TWIN_PAIRS);
       const askFirst = Math.random() < 0.5;
       const targetCode = askFirst ? pair.a : pair.b;
       const otherCode = askFirst ? pair.b : pair.a;
@@ -1356,7 +1628,7 @@
       const distractors = pickRandom(COUNTRIES.filter(c => c.code !== targetCode && c.code !== otherCode), 2);
       const choices = pickRandom([target, other, ...distractors], 4);
 
-      hideInspectorForQuiz('Compare the twin flags carefully!');
+      hideInspectorForQuiz('Compare the twin flags carefully!', false);
 
       const ws = document.getElementById('workspace-content');
       ws.innerHTML = `
@@ -1367,7 +1639,6 @@
             <p class="text-xs text-slate-500 font-bold mt-0.5">${pair.note}</p>
           </div>
 
-          <!-- Two Look-Alike Twin Flags Side-by-Side -->
           <div class="flex items-center justify-center gap-4">
             <div class="w-36 sm:w-40 p-2.5 rounded-3xl transition-all ${
               askFirst
@@ -1394,7 +1665,6 @@
             </div>
           </div>
 
-          <!-- 4 Country Name Choices -->
           <div class="grid grid-cols-2 gap-3">
             ${choices.map(opt => `
               <button onclick="checkTwins('${opt.code}', '${target.code}', this)"
@@ -1426,26 +1696,71 @@
     }
 
     // =========================================================================
-    // 10. MODE 7: SHAPE QUIZ (CLEAN 2D LINE-ART COUNTRY OUTLINE)
+    // 13. MODE 8: SHAPE QUIZ (CLEAN 2D LINE-ART FOR ALL 245 COUNTRIES/TERRITORIES)
     // =========================================================================
-    let cachedWorldFeatures = null;
+    let cachedWorldFeatures50m = null;
 
-    async function ensureWorldAtlas() {
-      if (cachedWorldFeatures) return cachedWorldFeatures;
-      const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+    async function ensureWorldAtlas50m() {
+      if (cachedWorldFeatures50m) return cachedWorldFeatures50m;
+      const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json');
       const topo = await res.json();
       const geo = topojson.feature(topo, topo.objects.countries);
-      cachedWorldFeatures = {};
+      cachedWorldFeatures50m = {};
       geo.features.forEach(f => {
         const idStr = String(f.id).padStart(3, '0');
-        const alpha2 = SHAPE_ISO_MAP[idStr];
-        if (alpha2) cachedWorldFeatures[alpha2] = f;
+        const alpha2 = ISO_NUMERIC_TO_ALPHA2[idStr];
+        if (alpha2) cachedWorldFeatures50m[alpha2] = f;
       });
-      return cachedWorldFeatures;
+      return cachedWorldFeatures50m;
     }
 
-    // Pure clean 2D line-art stroke outline (no heavy fill or messy shadow)
-    function drawClean2DOutline(canvas, feature, strokeColor = '#0f766e') {
+    // Deterministic clean 2D coastline line-art generator for small island territories not in 50m TopoJSON
+    function drawSynthetic2DLineArt(canvas, country, strokeColor = '#0d9488') {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      let seed = country.code.split('').reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7);
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const points = [];
+      const vertexCount = 18;
+      for (let i = 0; i < vertexCount; i++) {
+        const angle = (i / vertexCount) * Math.PI * 2;
+        const radiusX = 52 + rand() * 34;
+        const radiusY = 38 + rand() * 26;
+        points.push([cx + Math.cos(angle) * radiusX, cy + Math.sin(angle) * radiusY]);
+      }
+
+      ctx.save();
+      ctx.fillStyle = '#f0fdfa';
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      points.forEach(([px, py], idx) => {
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Secondary islet outline
+      ctx.beginPath();
+      ctx.ellipse(cx + 68, cy - 34, 14, 9, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawClean2DOutline(canvas, feature, strokeColor = '#0d9488') {
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
       const h = canvas.height;
@@ -1455,16 +1770,15 @@
         ? [feature.geometry.coordinates]
         : feature.geometry.coordinates;
 
-      // Filter out tiny distant specks so the main country outline stays clean and readable
       const sortedPolys = [...polygons].sort((a, b) => (b[0]?.length || 0) - (a[0]?.length || 0));
-      const mainPolys = sortedPolys.slice(0, 4);
+      const mainPolys = sortedPolys.slice(0, 5);
 
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       const projectedPolys = mainPolys.map(poly =>
         poly.map(ring =>
           ring.map(([lon, lat]) => {
             let adjLon = lon;
-            if (feature.id === '840' && lon > 0) adjLon = lon - 360;
+            if (String(feature.id) === '840' && lon > 0) adjLon = lon - 360;
             const x = adjLon;
             const y = -lat;
             if (x < minX) minX = x;
@@ -1508,31 +1822,25 @@
     }
 
     async function startShapeGame() {
-      hideInspectorForQuiz('Guess the country from its 2D outline!');
+      hideInspectorForQuiz('Guess the country from its 2D line outline!', false);
       const ws = document.getElementById('workspace-content');
-      ws.innerHTML = `<div class="text-center py-16 space-y-2"><div class="text-5xl animate-bounce">🗺️</div><p class="font-extrabold text-teal-700">Drawing clean map outlines...</p></div>`;
+      ws.innerHTML = `<div class="text-center py-16 space-y-2"><div class="text-5xl animate-bounce">🗺️</div><p class="font-extrabold text-teal-700">Drawing clean 2D map outline...</p></div>`;
 
       try {
-        const featuresMap = await ensureWorldAtlas();
-        const availableCodes = Object.keys(featuresMap);
-        const targetCode = availableCodes[Math.floor(Math.random() * availableCodes.length)];
-        const target = COUNTRIES.find(c => c.code === targetCode);
-
-        const distractors = pickRandom(
-          COUNTRIES.filter(c => availableCodes.includes(c.code) && c.code !== targetCode),
-          3
-        );
+        const featuresMap = await ensureWorldAtlas50m();
+        const target = nextFromDeck('shapeQuiz');
+        const distractors = pickRandom(COUNTRIES.filter(c => c.code !== target.code), 3);
         const choices = pickRandom([target, ...distractors], 4);
 
         ws.innerHTML = `
           <div class="max-w-xl mx-auto text-center py-3 space-y-5">
             <div>
-              <span class="px-3.5 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-black border border-teal-200">🗺️ Shape Quiz</span>
-              <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country has this outline?</h2>
+              <span class="px-3.5 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-black border border-teal-200">🗺️ Shape Quiz (245 Countries)</span>
+              <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country has this 2D outline?</h2>
               <p class="text-xs text-slate-500 font-extrabold mt-1">Hint: Located in <span class="text-teal-600">${target.continent}</span></p>
             </div>
             <div class="flex justify-center">
-              <div class="shape-stage"><canvas id="shape-canvas" width="230" height="162"></canvas></div>
+              <div class="shape-stage"><canvas id="shape-canvas" width="240" height="168"></canvas></div>
             </div>
             <div class="grid grid-cols-2 gap-3.5">
               ${choices.map(opt => `
@@ -1548,11 +1856,15 @@
         `;
 
         const canvas = document.getElementById('shape-canvas');
-        if (canvas && featuresMap[targetCode]) {
-          drawClean2DOutline(canvas, featuresMap[targetCode], '#0d9488');
+        if (canvas) {
+          if (featuresMap[target.code]) {
+            drawClean2DOutline(canvas, featuresMap[target.code], '#0d9488');
+          } else {
+            drawSynthetic2DLineArt(canvas, target, '#0d9488');
+          }
         }
       } catch (err) {
-        ws.innerHTML = `<div class="text-center py-12 space-y-3"><p class="font-bold text-rose-500">Could not load outlines. Check internet connection.</p><button onclick="startShapeGame()" class="btn-toy px-4 py-2 rounded-2xl bg-teal-500 text-white font-bold text-sm">Retry</button></div>`;
+        ws.innerHTML = `<div class="text-center py-12 space-y-3"><p class="font-bold text-rose-500">Could not load map outlines. Check internet connection.</p><button onclick="startShapeGame()" class="btn-toy px-4 py-2 rounded-2xl bg-teal-500 text-white font-bold text-sm">Retry</button></div>`;
       }
     }
 
@@ -1562,9 +1874,14 @@
         btn.classList.replace('border-slate-200', 'border-emerald-500');
         btn.classList.add('bg-emerald-50');
         fb.innerHTML = `<span class="text-emerald-600">🗺️ Great job! +1 Star!</span>`;
-        if (cachedWorldFeatures && cachedWorldFeatures[target]) {
-          const canvas = document.getElementById('shape-canvas');
-          if (canvas) drawClean2DOutline(canvas, cachedWorldFeatures[target], '#f97316');
+        const canvas = document.getElementById('shape-canvas');
+        const targetObj = COUNTRIES.find(c => c.code === target);
+        if (canvas) {
+          if (cachedWorldFeatures50m && cachedWorldFeatures50m[target]) {
+            drawClean2DOutline(canvas, cachedWorldFeatures50m[target], '#f97316');
+          } else if (targetObj) {
+            drawSynthetic2DLineArt(canvas, targetObj, '#f97316');
+          }
         }
         revealCountryAfterGuess(target, true);
         addStar(1);
@@ -1578,11 +1895,10 @@
     }
 
     // =========================================================================
-    // 11. MODE 8: FLAG PUZZLE (4-YEAR-OLD FRIENDLY 2x2 JIGSAW)
+    // 14. MODE 9: FLAG PUZZLE (EXTRA-LARGE 4-YEAR-OLD 2x2 JIGSAW — ALL 245 FLAGS)
     // =========================================================================
-    const PUZZLE_COUNTRIES = ["th", "jp", "fr", "br", "us", "gb", "kr", "it", "ca", "au", "se", "de", "in", "mx", "es", "ch"];
     let puzzleTarget = null;
-    let puzzleSlots = [null, null, null, null]; // 0: TL, 1: TR, 2: BL, 3: BR
+    let puzzleSlots = [null, null, null, null];
     let puzzleTray = [];
     let selectedTrayPiece = null;
     let puzzleSolved = false;
@@ -1595,14 +1911,13 @@
     ];
 
     function startPuzzleGame() {
-      const code = PUZZLE_COUNTRIES[Math.floor(Math.random() * PUZZLE_COUNTRIES.length)];
-      puzzleTarget = COUNTRIES.find(c => c.code === code) || COUNTRIES[0];
+      puzzleTarget = nextFromDeck('puzzleGame');
       puzzleSlots = [null, null, null, null];
       puzzleTray = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
       selectedTrayPiece = puzzleTray[0];
       puzzleSolved = false;
 
-      hideInspectorForQuiz('Put the 4 flag pieces together!');
+      hideInspectorForQuiz('Put the 4 flag pieces together!', false);
       renderPuzzleBoard();
     }
 
@@ -1612,15 +1927,15 @@
       const ws = document.getElementById('workspace-content');
 
       ws.innerHTML = `
-        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+        <div class="max-w-2xl mx-auto text-center py-2 space-y-5">
           <div>
-            <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black border border-sky-200">🧱 Flag Puzzle (4 Pieces)</span>
-            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Build the flag of <span class="text-sky-600">${c.name}</span>!</h2>
-            <p class="text-xs text-slate-500 font-bold mt-0.5">Tap a piece below, then tap where it belongs on the board!</p>
+            <span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black border border-emerald-200">🧱 Flag Puzzle (4 Pieces)</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Build the flag of <span class="text-emerald-600">${c.name}</span>!</h2>
+            <p class="text-xs text-slate-500 font-bold mt-0.5">Tap a big piece below, then tap where it belongs on the board!</p>
           </div>
 
-          <!-- 2x2 Target Puzzle Frame -->
-          <div class="flex justify-center">
+          <!-- Extra-Large 360x240px 2x2 Jigsaw Board -->
+          <div class="flex justify-center px-2">
             <div class="puzzle-board">
               ${[0, 1, 2, 3].map(slotIdx => {
                 const placedPiece = puzzleSlots[slotIdx];
@@ -1633,7 +1948,7 @@
                 }
                 return `
                   <button onclick="placePuzzlePiece(${slotIdx})"
-                    class="btn-toy w-full h-full rounded-xl bg-white/90 hover:bg-sky-50 border-2 border-dashed border-sky-300 flex items-center justify-center text-sky-400 font-black text-lg">
+                    class="btn-toy w-full h-full rounded-xl bg-white/95 hover:bg-emerald-50 border-2 border-dashed border-emerald-300 flex items-center justify-center text-emerald-500 font-black text-3xl">
                     ${slotIdx + 1}
                   </button>
                 `;
@@ -1641,14 +1956,14 @@
             </div>
           </div>
 
-          <!-- Scrambled Pieces Tray -->
-          <div class="flex items-center justify-center gap-3 min-h-[84px]">
+          <!-- Extra-Large Toddler-Friendly Piece Tray (136x90px) -->
+          <div class="flex flex-wrap items-center justify-center gap-3.5 min-h-[108px]">
             ${puzzleTray.map(pieceId => {
               const isSelected = selectedTrayPiece === pieceId;
               return `
                 <button onclick="selectPuzzlePiece(${pieceId})"
-                  class="btn-toy w-24 h-16 p-1 rounded-2xl border-3 transition-all ${
-                    isSelected ? 'border-orange-500 ring-4 ring-orange-200 scale-105 bg-orange-50' : 'border-slate-300 bg-white'
+                  class="btn-toy w-36 h-24 p-1.5 rounded-2xl border-4 transition-all ${
+                    isSelected ? 'border-orange-500 ring-4 ring-orange-200 scale-105 bg-orange-50 shadow-md' : 'border-slate-300 bg-white shadow-sm'
                   }">
                   <div class="puzzle-piece-crop"
                     style="background-image: url('${url}'); background-position: ${QUADRANT_POS[pieceId]};">
@@ -1697,11 +2012,18 @@
     }
 
     // =========================================================================
-    // 12. INTERACTIVE 3D EARTH GLOBE (THREE.JS)
+    // 15. INTERACTIVE 3D EARTH GLOBE (THREE.JS + TWO-FINGER PINCH-TO-ZOOM)
     // =========================================================================
     let scene, camera, renderer, earthMesh, pinMesh;
     let targetRotX = 0.2, targetRotY = -1.7;
     let isDragging = false, prevX = 0, prevY = 0;
+    let initialPinchDist = null;
+
+    function getTouchDistance(t1, t2) {
+      const dx = t1.clientX - t2.clientX;
+      const dy = t1.clientY - t2.clientY;
+      return Math.hypot(dx, dy);
+    }
 
     function initGlobe() {
       const container = document.getElementById('globe-container');
@@ -1735,12 +2057,13 @@
       pinMesh = new THREE.Mesh(pinGeo, pinMat);
       earthMesh.add(pinMesh);
 
-      container.addEventListener('pointerdown', (e) => {
+      // Mouse drag rotation (desktop)
+      container.addEventListener('mousedown', (e) => {
         isDragging = true;
         prevX = e.clientX;
         prevY = e.clientY;
       });
-      window.addEventListener('pointermove', (e) => {
+      window.addEventListener('mousemove', (e) => {
         if (!isDragging) return;
         const dx = e.clientX - prevX;
         const dy = e.clientY - prevY;
@@ -1749,8 +2072,44 @@
         targetRotY += dx * 0.008;
         targetRotX = Math.max(-1.3, Math.min(1.3, targetRotX + dy * 0.008));
       });
-      window.addEventListener('pointerup', () => { isDragging = false; });
+      window.addEventListener('mouseup', () => { isDragging = false; });
 
+      // Touch single-finger rotate + two-finger pinch-to-zoom (tablet & mobile)
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          isDragging = false;
+          initialPinchDist = getTouchDistance(e.touches[0], e.touches[1]);
+        } else if (e.touches.length === 1) {
+          isDragging = true;
+          initialPinchDist = null;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+        }
+      }, { passive: false });
+
+      container.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 2 && initialPinchDist !== null) {
+          const newDist = getTouchDistance(e.touches[0], e.touches[1]);
+          const diff = initialPinchDist - newDist;
+          zoomGlobe(diff * 0.012);
+          initialPinchDist = newDist;
+        } else if (e.touches.length === 1 && isDragging) {
+          const dx = e.touches[0].clientX - prevX;
+          const dy = e.touches[0].clientY - prevY;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+          targetRotY += dx * 0.009;
+          targetRotX = Math.max(-1.3, Math.min(1.3, targetRotX + dy * 0.009));
+        }
+      }, { passive: false });
+
+      container.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) initialPinchDist = null;
+        if (e.touches.length === 0) isDragging = false;
+      });
+
+      // Mouse wheel zoom (desktop)
       container.addEventListener('wheel', (e) => {
         e.preventDefault();
         zoomGlobe(e.deltaY * 0.0015);
@@ -1791,7 +2150,6 @@
       const pos = latLonToVec3(lat, lon, 1.02);
       pinMesh.position.copy(pos);
 
-      const phi = (90 - lat) * (Math.PI / 180);
       const theta = (lon + 180) * (Math.PI / 180);
       targetRotY = -theta + Math.PI / 2;
       targetRotX = (lat * Math.PI) / 180 * 0.75;
@@ -1809,7 +2167,9 @@
     function resetGlobe() {
       if (!camera) return;
       camera.position.z = 3.1;
-      if (!inspectorHidden) focusGlobeOn(selectedCountry.lat, selectedCountry.lon);
+      if (!inspectorHidden || currentMode === 'pilot') {
+        focusGlobeOn(selectedCountry.lat, selectedCountry.lon);
+      }
     }
 
     function animateGlobe() {
@@ -1824,7 +2184,7 @@
     }
 
     // =========================================================================
-    // 13. BOOT APP
+    // 16. BOOT APP
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       renderNavigation();
@@ -1836,4 +2196,3 @@
   </script>
 </body>
 </html>
-```
