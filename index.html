@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>World Flags 245 — Interactive Globe & 9 Games</title>
+  <title>World Flags 245 — Interactive 3D Globe & 9 Learning Games</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -57,8 +57,9 @@
 
     /* Clean 2D Line-Art Stage for Shape Quiz */
     .shape-stage {
-      width: 270px;
-      height: 196px;
+      width: 280px;
+      max-width: 100%;
+      height: 200px;
       border-radius: 24px;
       background: #ffffff;
       border: 3px solid #cbd5e1;
@@ -67,16 +68,18 @@
       justify-content: center;
       padding: 14px;
       position: relative;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
     }
 
-    /* SVG Coloring Flag Stage */
+    /* Large-Zone Vector SVG Coloring Flag Stage */
     .color-flag-stage {
-      width: 288px;
-      height: 192px;
-      border-radius: 20px;
+      width: 340px;
+      max-width: 100%;
+      aspect-ratio: 3 / 2;
+      border-radius: 22px;
       overflow: hidden;
       border: 4px solid #334155;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
       background: #ffffff;
     }
     .color-region {
@@ -84,36 +87,36 @@
       transition: fill 0.18s ease, opacity 0.15s ease;
     }
     .color-region:hover {
-      opacity: 0.88;
+      opacity: 0.9;
     }
 
-    /* Large 2x2 Toddler Jigsaw Puzzle Board (360x240px responsive) */
+    /* Extra-Large 420x280px 2x2 Toddler Jigsaw Puzzle Board */
     .puzzle-board {
-      width: 360px;
+      width: 420px;
       max-width: 100%;
       aspect-ratio: 3 / 2;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       grid-template-rows: repeat(2, 1fr);
-      gap: 5px;
+      gap: 6px;
       background: #cbd5e1;
-      padding: 5px;
-      border-radius: 24px;
+      padding: 6px;
+      border-radius: 26px;
       border: 4px solid #94a3b8;
-      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
     }
     .puzzle-piece-crop {
       width: 100%;
       height: 100%;
       background-size: 200% 200%;
       background-repeat: no-repeat;
-      border-radius: 12px;
+      border-radius: 14px;
     }
 
     /* 3D Globe Container */
     #globe-container {
       width: 100%;
-      height: 265px;
+      height: 270px;
       border-radius: 22px;
       background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
       position: relative;
@@ -146,7 +149,7 @@
   <!-- Full-Screen Celebration Confetti & Star Overlay -->
   <canvas id="confetti-canvas"></canvas>
 
-  <!-- Top Header (Clean title, subtitle, and star counter) -->
+  <!-- Top Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-orange-100 px-4 py-2.5 shadow-sm">
     <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
@@ -217,10 +220,12 @@
 
   <script>
     // =========================================================================
-    // 1. CROSS-PLATFORM AUDIO & CHEERFUL FEMALE SPEECH ENGINE
+    // 1. CROSS-PLATFORM RELIABLE SPEECH ENGINE (CHROME DESKTOP / TABLET / ANDROID)
     // =========================================================================
     let audioCtx = null;
     let cachedVoices = [];
+    let speechSeqId = 0;
+    let speechTimer = null;
     window.currentUtterance = null;
     window.currentFallbackAudio = null;
 
@@ -245,6 +250,13 @@
       loadVoices();
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
+
+    // Keep Chrome speechSynthesis awake on long sessions without cutting off active speech
+    setInterval(() => {
+      if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    }, 3000);
 
     function playTone(type) {
       initAudioContext();
@@ -281,6 +293,14 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.start(now);
         osc.stop(now + 0.22);
+      } else if (type === 'whoosh') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(720, now + 0.35);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.start(now);
+        osc.stop(now + 0.38);
       }
     }
 
@@ -328,10 +348,15 @@
       return nonMale || pool[0];
     }
 
-    // Triggered directly inside user click/tap gesture so Android Chrome, iOS & Desktop all speak reliably
     function speakText(text, lang = 'en-US', btnEl = null) {
       if (!text) return;
       initAudioContext();
+
+      const mySeq = ++speechSeqId;
+      if (speechTimer) {
+        clearTimeout(speechTimer);
+        speechTimer = null;
+      }
 
       if (btnEl) {
         btnEl.classList.add('speaking-pulse');
@@ -349,34 +374,41 @@
       }
 
       try {
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.resume();
         loadVoices();
+        // Only cancel if speechSynthesis is actively speaking or pending so Chrome doesn't drop the new utterance
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+        window.speechSynthesis.resume();
 
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = lang;
         utter.rate = 0.94;
-        utter.pitch = 1.24; // Bright cheerful girl voice tone by default
+        utter.pitch = 1.24; // Cheerful female voice tone by default
         utter.volume = 1.0;
 
         const chosenVoice = pickGirlVoice(lang);
         if (chosenVoice) utter.voice = chosenVoice;
 
         let started = false;
-        utter.onstart = () => { started = true; };
-        utter.onerror = () => {
-          if (!started) playOnlineTTS(text, lang);
+        utter.onstart = () => {
+          if (mySeq === speechSeqId) started = true;
+        };
+        utter.onerror = (ev) => {
+          // Ignore intentional 'canceled'/'interrupted' when user rapidly taps another card
+          if (mySeq === speechSeqId && ev && ev.error !== 'canceled' && ev.error !== 'interrupted') {
+            playOnlineTTS(text, lang);
+          }
         };
 
         window.currentUtterance = utter;
         window.speechSynthesis.speak(utter);
 
-        setTimeout(() => {
-          if (!started && !window.speechSynthesis.speaking) {
-            window.speechSynthesis.cancel();
+        speechTimer = setTimeout(() => {
+          if (mySeq === speechSeqId && !started && !window.speechSynthesis.speaking) {
             playOnlineTTS(text, lang);
           }
-        }, 500);
+        }, 700);
       } catch (err) {
         playOnlineTTS(text, lang);
       }
@@ -777,7 +809,7 @@
         '#38bdf8', '#a855f7', '#ec4899', '#14b8a6'
       ];
       const shapes = ['star', 'ribbon', 'circle', 'heart'];
-      const total = Math.min(150, Math.round(72 * intensity));
+      const total = Math.min(150, Math.round(76 * intensity));
 
       const origins = [
         { x: canvas.width * 0.25, y: canvas.height * 0.48 },
@@ -908,6 +940,7 @@
     function switchMode(modeId) {
       playTone('pop');
       currentMode = modeId;
+      clearFlightMissionVisuals();
       renderNavigation();
       const toolbar = document.getElementById('cards-toolbar');
       if (modeId === 'cards') {
@@ -996,7 +1029,7 @@
     }
 
     // =========================================================================
-    // 6. MODE 1: CARDS EXPLORER (ALL 245 FLAGS)
+    // 6. MODE 1: CARDS EXPLORER (ALL 245 FLAGS — SPEAKS COUNTRY NAME ONLY ON TAP)
     // =========================================================================
     function renderContinentPills() {
       const wrap = document.getElementById('continent-pills');
@@ -1029,6 +1062,14 @@
       renderCardsMode();
     }
 
+    function handleCardTap(code, cardEl) {
+      selectCountry(code, true);
+      if (cardEl) {
+        cardEl.classList.add('speaking-pulse');
+        setTimeout(() => cardEl.classList.remove('speaking-pulse'), 900);
+      }
+    }
+
     function renderCardsMode() {
       const q = searchQuery.trim().toLowerCase();
       const filtered = COUNTRIES.filter(c => {
@@ -1054,7 +1095,7 @@
           ${filtered.map(c => {
             const isSel = !inspectorHidden && selectedCountry.code === c.code;
             return `
-              <div onclick="selectCountry('${c.code}', true)"
+              <div onclick="handleCardTap('${c.code}', this)"
                 class="btn-toy cursor-pointer rounded-3xl p-3 border-2 transition-all flex flex-col justify-between ${
                   isSel
                     ? 'bg-gradient-to-b from-orange-50 to-amber-100/70 border-orange-400 ring-4 ring-orange-200/70 shadow-md'
@@ -1085,7 +1126,7 @@
     });
 
     // =========================================================================
-    // 7. MODE 2: FLAG QUIZ (STANDALONE — NON-REPEATING 245-COUNTRY DECK)
+    // 7. MODE 2: FLAG QUIZ (STANDALONE + AUTO-SPEECH PROMPT)
     // =========================================================================
     function startFlagQuiz() {
       const target = nextFromDeck('flagQuiz');
@@ -1100,9 +1141,9 @@
           <div>
             <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black border border-sky-200">🚩 Flag Quiz</span>
             <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Find the flag of <span class="text-sky-600">${target.name}</span></h2>
-            <button onclick="speakText('${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
+            <button id="flag-quiz-speaker" onclick="speakText('Find the flag of ${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
               class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
-              <span>🔊</span> <span>Hear Country Name</span>
+              <span>🔊</span> <span>Hear Again</span>
             </button>
           </div>
           <div class="grid grid-cols-2 gap-3.5">
@@ -1116,6 +1157,9 @@
           <div id="quiz-feedback" class="h-8 font-black text-base"></div>
         </div>
       `;
+
+      const spkBtn = document.getElementById('flag-quiz-speaker');
+      speakText(`Find the flag of ${target.name}`, 'en-US', spkBtn);
     }
 
     function checkFlagQuizAnswer(pickedCode, targetCode, btn) {
@@ -1126,7 +1170,7 @@
         fb.innerHTML = `<span class="text-emerald-600">🌟 Spot on! +1 Star!</span>`;
         revealCountryAfterGuess(targetCode, true);
         addStar(1);
-        setTimeout(startFlagQuiz, 1500);
+        setTimeout(startFlagQuiz, 1600);
       } else {
         btn.classList.replace('border-slate-200', 'border-rose-400');
         btn.classList.add('bg-rose-50');
@@ -1136,7 +1180,7 @@
     }
 
     // =========================================================================
-    // 8. MODE 3: HELLO QUIZ (STANDALONE — NON-REPEATING 245-COUNTRY DECK)
+    // 8. MODE 3: HELLO QUIZ (STANDALONE + AUTO-SPEECH PROMPT)
     // =========================================================================
     function startHelloQuiz() {
       const target = nextFromDeck('helloQuiz');
@@ -1151,9 +1195,9 @@
           <div>
             <span class="px-3.5 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-black border border-pink-200">👋 Hello Quiz</span>
             <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country says <span class="text-pink-600">"${target.hello}"</span>?</h2>
-            <button onclick="speakText('${target.hello.replace(/'/g, "\\'")}', 'en-US', this)"
+            <button id="hello-quiz-speaker" onclick="speakText('${target.hello.replace(/'/g, "\\'")}', 'en-US', this)"
               class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
-              <span>🔊</span> <span>Hear Greeting</span>
+              <span>🔊</span> <span>Hear Greeting Again</span>
             </button>
           </div>
           <div class="grid grid-cols-2 gap-3.5">
@@ -1168,6 +1212,9 @@
           <div id="quiz-feedback" class="h-8 font-black text-base"></div>
         </div>
       `;
+
+      const spkBtn = document.getElementById('hello-quiz-speaker');
+      speakText(target.hello, 'en-US', spkBtn);
     }
 
     function checkHelloQuizAnswer(pickedCode, targetCode, btn) {
@@ -1178,7 +1225,7 @@
         fb.innerHTML = `<span class="text-emerald-600">🎉 Yay! Awesome! +1 Star!</span>`;
         revealCountryAfterGuess(targetCode, true);
         addStar(1);
-        setTimeout(startHelloQuiz, 1500);
+        setTimeout(startHelloQuiz, 1600);
       } else {
         btn.classList.replace('border-slate-200', 'border-rose-400');
         btn.classList.add('bg-rose-50');
@@ -1284,16 +1331,17 @@
     }
 
     // =========================================================================
-    // 10. MODE 5: COLOR THE FLAG (DYNAMIC ANALYZER FOR ALL 245 FLAGS!)
+    // 10. MODE 5: COLOR THE FLAG (LARGE-ZONE VECTOR SVG FOR ALL 245 FLAGS)
     // =========================================================================
     let activeColorData = null;
     let selectedBrushColor = '#ef4444';
     let userRegionFills = [];
     let colorFlagSolved = false;
 
-    function rgbToHex(r, g, b) {
-      return '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
-    }
+    const NORDIC_CODES = new Set(['se', 'fi', 'no', 'dk', 'is', 'ax', 'fo']);
+    const CIRCLE_CENTER_CODES = new Set(['jp', 'bd', 'pw', 'la', 'gl', 'kr', 'ne', 'tn', 'tr', 'br']);
+    const TRIANGLE_HOIST_CODES = new Set(['cz', 'ph', 'cu', 'pr', 'jo', 'ps', 'sd', 'ss', 'bs', 'dj', 'er', 'gq', 'gy', 'km', 'mz', 'st', 'tl', 'vu', 'za', 'zw']);
+    const VERTICAL_TRICOLOR_CODES = new Set(['fr', 'it', 'ie', 'ci', 'ro', 'td', 'be', 'ml', 'gn', 'sn', 'cm', 'ng', 'pe', 'mx', 'ca', 'gt', 'bb', 'mn', 'ad', 'md', 'vc']);
 
     function colorDist(c1, c2) {
       return Math.hypot(c1[0] - c2[0], c1[1] - c2[1], c1[2] - c2[2]);
@@ -1323,7 +1371,7 @@
       return best.hex;
     }
 
-    async function buildColorTemplateForCountry(country) {
+    async function buildLargeZoneColorTemplate(country) {
       return new Promise((resolve) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -1341,98 +1389,71 @@
               return quantizeFlagColor(data[idx], data[idx + 1], data[idx + 2]);
             };
 
-            // Detect layout structure from flag pixels
-            const topRow = [sampleHex(10, 5), sampleHex(30, 5), sampleHex(50, 5)];
-            const midRow = [sampleHex(10, 20), sampleHex(30, 20), sampleHex(50, 20)];
-            const botRow = [sampleHex(10, 35), sampleHex(30, 35), sampleHex(50, 35)];
-
-            const isHorizontalStripes =
-              topRow[0] === topRow[1] && topRow[1] === topRow[2] &&
-              midRow[0] === midRow[1] && midRow[1] === midRow[2] &&
-              botRow[0] === botRow[1] && botRow[1] === botRow[2] &&
-              !(topRow[0] === midRow[0] && midRow[0] === botRow[0]);
-
-            const isVerticalStripes =
-              topRow[0] === midRow[0] && midRow[0] === botRow[0] &&
-              topRow[1] === midRow[1] && midRow[1] === botRow[1] &&
-              topRow[2] === midRow[2] && midRow[2] === botRow[2] &&
-              !(topRow[0] === topRow[1] && topRow[1] === topRow[2]);
-
-            const isNordicCross =
-              sampleHex(22, 5) === sampleHex(22, 20) &&
-              sampleHex(22, 20) === sampleHex(45, 20) &&
-              sampleHex(10, 8) === sampleHex(45, 8) &&
-              sampleHex(10, 8) !== sampleHex(22, 20);
-
-            const isCenterEmblem =
-              sampleHex(6, 6) === sampleHex(54, 6) &&
-              sampleHex(6, 34) === sampleHex(54, 34) &&
-              sampleHex(6, 6) === sampleHex(6, 34) &&
-              sampleHex(30, 20) !== sampleHex(6, 6);
-
+            const code = country.code.toLowerCase();
             let regions = [];
-            if (isNordicCross) {
+
+            if (NORDIC_CODES.has(code)) {
               const bg = sampleHex(10, 8);
               const cross = sampleHex(22, 20);
               regions = [
-                { type: 'rect', x: 0, y: 0, w: 95, h: 82, target: bg },
-                { type: 'rect', x: 130, y: 0, w: 170, h: 82, target: bg },
-                { type: 'rect', x: 0, y: 118, w: 95, h: 82, target: bg },
-                { type: 'rect', x: 130, y: 118, w: 170, h: 82, target: bg },
-                { type: 'path', d: 'M95,0 H130 V82 H300 V118 H130 V200 H95 V118 H0 V82 H95 Z', target: cross }
+                { type: 'rect', x: 0, y: 0, w: 300, h: 200, target: bg },
+                { type: 'path', d: 'M88,0 H134 V78 H300 V122 H134 V200 H88 V122 H0 V78 H88 Z', target: cross }
               ];
-            } else if (isCenterEmblem) {
+            } else if (CIRCLE_CENTER_CODES.has(code)) {
               const bg = sampleHex(6, 6);
-              const center = sampleHex(30, 20);
+              const disc = sampleHex(30, 20);
+              const safeDisc = disc === bg ? '#ef4444' : disc;
               regions = [
                 { type: 'rect', x: 0, y: 0, w: 300, h: 200, target: bg },
-                { type: 'circle', cx: 150, cy: 100, r: 54, target: center }
+                { type: 'circle', cx: 150, cy: 100, r: 62, target: safeDisc }
               ];
-            } else if (isHorizontalStripes) {
-              // Check 5-stripe (like Thailand/Costa Rica) vs 3-stripe vs 2-stripe
-              const s1 = sampleHex(30, 3);
-              const s2 = sampleHex(30, 11);
-              const s3 = sampleHex(30, 20);
-              const s4 = sampleHex(30, 29);
-              const s5 = sampleHex(30, 37);
-              if (s1 === s5 && s2 === s4 && s1 !== s2 && s2 !== s3) {
+            } else if (TRIANGLE_HOIST_CODES.has(code)) {
+              const topC = sampleHex(42, 10);
+              const botC = sampleHex(42, 30);
+              const triC = sampleHex(8, 20);
+              regions = [
+                { type: 'rect', x: 0, y: 0, w: 300, h: 100, target: topC },
+                { type: 'rect', x: 0, y: 100, w: 300, h: 100, target: botC },
+                { type: 'polygon', points: '0,0 145,100 0,200', target: triC }
+              ];
+            } else if (VERTICAL_TRICOLOR_CODES.has(code)) {
+              regions = [
+                { type: 'rect', x: 0, y: 0, w: 100, h: 200, target: sampleHex(10, 20) },
+                { type: 'rect', x: 100, y: 0, w: 100, h: 200, target: sampleHex(30, 20) },
+                { type: 'rect', x: 200, y: 0, w: 100, h: 200, target: sampleHex(50, 20) }
+              ];
+            } else {
+              const topC = sampleHex(30, 6);
+              const midC = sampleHex(30, 20);
+              const botC = sampleHex(30, 34);
+
+              if (topC === midC && midC !== botC) {
                 regions = [
-                  { type: 'rect', x: 0, y: 0, w: 300, h: 34, target: s1 },
-                  { type: 'rect', x: 0, y: 34, w: 300, h: 33, target: s2 },
-                  { type: 'rect', x: 0, y: 67, w: 300, h: 66, target: s3 },
-                  { type: 'rect', x: 0, y: 133, w: 300, h: 33, target: s4 },
-                  { type: 'rect', x: 0, y: 166, w: 300, h: 34, target: s5 }
+                  { type: 'rect', x: 0, y: 0, w: 300, h: 100, target: topC },
+                  { type: 'rect', x: 0, y: 100, w: 300, h: 100, target: botC }
                 ];
-              } else if (topRow[0] === midRow[0] && midRow[0] !== botRow[0]) {
+              } else if (midC === botC && topC !== midC) {
                 regions = [
-                  { type: 'rect', x: 0, y: 0, w: 300, h: 100, target: topRow[0] },
-                  { type: 'rect', x: 0, y: 100, w: 300, h: 100, target: botRow[0] }
+                  { type: 'rect', x: 0, y: 0, w: 300, h: 100, target: topC },
+                  { type: 'rect', x: 0, y: 100, w: 300, h: 100, target: botC }
+                ];
+              } else if (topC === midC && midC === botC) {
+                const centerC = sampleHex(30, 20) !== topC ? sampleHex(30, 20) : '#facc15';
+                regions = [
+                  { type: 'rect', x: 0, y: 0, w: 300, h: 200, target: topC },
+                  { type: 'circle', cx: 150, cy: 100, r: 58, target: centerC }
                 ];
               } else {
                 regions = [
-                  { type: 'rect', x: 0, y: 0, w: 300, h: 67, target: topRow[0] },
-                  { type: 'rect', x: 0, y: 67, w: 300, h: 66, target: midRow[0] },
-                  { type: 'rect', x: 0, y: 133, w: 300, h: 67, target: botRow[0] }
+                  { type: 'rect', x: 0, y: 0, w: 300, h: 67, target: topC },
+                  { type: 'rect', x: 0, y: 67, w: 300, h: 66, target: midC },
+                  { type: 'rect', x: 0, y: 133, w: 300, h: 67, target: botC }
                 ];
               }
-            } else if (isVerticalStripes) {
-              regions = [
-                { type: 'rect', x: 0, y: 0, w: 100, h: 200, target: midRow[0] },
-                { type: 'rect', x: 100, y: 0, w: 100, h: 200, target: midRow[1] },
-                { type: 'rect', x: 200, y: 0, w: 100, h: 200, target: midRow[2] }
-              ];
-            } else {
-              // 4-quadrant / canton mosaic for complex flags (USA, UK, Brazil, etc.)
-              regions = [
-                { type: 'rect', x: 0, y: 0, w: 150, h: 100, target: sampleHex(15, 10) },
-                { type: 'rect', x: 150, y: 0, w: 150, h: 100, target: sampleHex(45, 10) },
-                { type: 'rect', x: 0, y: 100, w: 150, h: 100, target: sampleHex(15, 30) },
-                { type: 'rect', x: 150, y: 100, w: 150, h: 100, target: sampleHex(45, 30) }
-              ];
             }
 
             const uniqueColors = [...new Set(regions.map(r => r.target))];
-            const extraSwatches = ['#ef4444', '#ffffff', '#1d4ed8', '#facc15', '#16a34a', '#1e293b'];
+            const extraSwatches = ['#ef4444', '#ffffff', '#1d4ed8', '#facc15', '#16a34a'];
             for (const ex of extraSwatches) {
               if (uniqueColors.length >= 3) break;
               if (!uniqueColors.includes(ex)) uniqueColors.push(ex);
@@ -1471,9 +1492,9 @@
       hideInspectorForQuiz(`Color the flag of ${targetCountry.name}!`, false);
 
       const ws = document.getElementById('workspace-content');
-      ws.innerHTML = `<div class="text-center py-16 space-y-2"><div class="text-5xl animate-bounce">🎨</div><p class="font-extrabold text-amber-700">Preparing line-art for ${targetCountry.name}...</p></div>`;
+      ws.innerHTML = `<div class="text-center py-16 space-y-2"><div class="text-5xl animate-bounce">🎨</div><p class="font-extrabold text-amber-700">Preparing coloring template for ${targetCountry.name}...</p></div>`;
 
-      activeColorData = await buildColorTemplateForCountry(targetCountry);
+      activeColorData = await buildLargeZoneColorTemplate(targetCountry);
       selectedBrushColor = activeColorData.palette[0];
       userRegionFills = activeColorData.regions.map(() => '#f8fafc');
       colorFlagSolved = false;
@@ -1486,11 +1507,13 @@
 
       const svgShapes = f.regions.map((reg, idx) => {
         const fill = userRegionFills[idx];
-        const common = `class="color-region" onclick="paintFlagRegion(${idx})" fill="${fill}" stroke="#334155" stroke-width="2.5"`;
+        const common = `class="color-region" onclick="paintFlagRegion(${idx})" fill="${fill}" stroke="#334155" stroke-width="3.5"`;
         if (reg.type === 'rect') {
           return `<rect x="${reg.x}" y="${reg.y}" width="${reg.w}" height="${reg.h}" ${common} />`;
         } else if (reg.type === 'circle') {
           return `<circle cx="${reg.cx}" cy="${reg.cy}" r="${reg.r}" ${common} />`;
+        } else if (reg.type === 'polygon') {
+          return `<polygon points="${reg.points}" ${common} />`;
         } else if (reg.type === 'path') {
           return `<path d="${reg.d}" ${common} />`;
         }
@@ -1500,15 +1523,15 @@
       ws.innerHTML = `
         <div class="max-w-xl mx-auto text-center py-3 space-y-5">
           <div>
-            <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black border border-amber-200">🎨 Color the Flag (245 Countries)</span>
-            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Tap a color, then tap the flag of <span class="text-amber-600">${f.name}</span>!</h2>
+            <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black border border-amber-200">🎨 Color the Flag</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Color the flag of <span class="text-amber-600">${f.name}</span>!</h2>
             <button onclick="speakText('${f.name.replace(/'/g, "\\'")}', 'en-US', this)"
               class="btn-toy mt-2 px-3.5 py-1.5 rounded-full bg-amber-500 text-white text-xs font-extrabold inline-flex items-center gap-1 border-b-2 border-amber-700">
               <span>🔊</span> <span>Hear Name</span>
             </button>
           </div>
 
-          <div class="flex justify-center">
+          <div class="flex justify-center px-2">
             <div class="color-flag-stage">
               <svg viewBox="0 0 300 200" width="100%" height="100%">
                 ${svgShapes}
@@ -1516,15 +1539,14 @@
             </div>
           </div>
 
-          <!-- Palette Swatches -->
-          <div class="flex items-center justify-center gap-3">
+          <div class="flex items-center justify-center gap-4">
             ${f.palette.map(hex => {
               const isPicked = selectedBrushColor === hex;
               return `
                 <button onclick="pickBrushColor('${hex}')"
                   style="background-color: ${hex};"
-                  class="btn-toy w-12 h-12 rounded-2xl border-4 transition-transform ${
-                    isPicked ? 'border-slate-900 scale-110 shadow-md' : 'border-slate-300 shadow-sm'
+                  class="btn-toy w-14 h-14 rounded-2xl border-4 transition-transform ${
+                    isPicked ? 'border-slate-900 scale-115 ring-4 ring-amber-300 shadow-lg' : 'border-slate-300 shadow-sm'
                   }"
                   title="Pick color">
                 </button>
@@ -1533,7 +1555,7 @@
           </div>
 
           <div id="quiz-feedback" class="h-8 font-black text-base">
-            ${colorFlagSolved ? `<span class="text-emerald-600">🎨 Beautiful coloring! +1 Star!</span>` : `<span class="text-slate-400 text-xs">Tap each area on the flag to fill it with color!</span>`}
+            ${colorFlagSolved ? `<span class="text-emerald-600">🎨 Awesome coloring! +1 Star!</span>` : `<span class="text-slate-500 text-xs font-bold">1. Tap a color circle • 2. Tap a big section on the flag!</span>`}
           </div>
         </div>
       `;
@@ -1556,31 +1578,42 @@
         renderColorFlagStage();
         revealCountryAfterGuess(activeColorData.code, true);
         addStar(1);
-        setTimeout(startColorFlagGame, 1800);
+        setTimeout(startColorFlagGame, 1700);
       } else {
         renderColorFlagStage();
       }
     }
 
     // =========================================================================
-    // 11. MODE 6: GLOBE PILOT (SPOILER-FREE INSPECTOR + NON-REPEATING 245 DECK)
+    // 11. MODE 6: GLOBE PILOT (3D AIRPLANE FLIGHT MISSION)
     // =========================================================================
+    let previousPilotCoords = { lat: 15.8, lon: 100.9 };
+
     function startPilotGame() {
       const target = nextFromDeck('pilotGame');
       const distractors = pickRandom(COUNTRIES.filter(c => c.code !== target.code), 3);
       const options = pickRandom([target, ...distractors], 4);
       selectedCountry = target;
 
-      focusGlobeOn(target.lat, target.lon);
-      hideInspectorForQuiz('Look at the pink pin on the 3D Globe above!', true);
+      playTone('whoosh');
+      launch3DFlightMission(previousPilotCoords.lat, previousPilotCoords.lon, target.lat, target.lon);
+      previousPilotCoords = { lat: target.lat, lon: target.lon };
+
+      hideInspectorForQuiz('Follow the flying airplane on the 3D Globe!', true);
 
       const ws = document.getElementById('workspace-content');
       ws.innerHTML = `
         <div class="max-w-xl mx-auto text-center py-3 space-y-5">
           <div>
-            <span class="px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-black border border-indigo-200">✈️ Globe Pilot</span>
-            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Look at the pink pin on the 3D Globe!</h2>
-            <p class="text-xs md:text-sm text-slate-500 font-extrabold mt-1">Hint: In <span class="text-indigo-600">${target.continent}</span> • Capital: <span class="text-indigo-600">${target.capital}</span></p>
+            <span class="px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-black border border-indigo-200">✈️ 3D Flight Mission</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Where did the airplane land?</h2>
+            <p class="text-xs md:text-sm text-slate-600 font-extrabold mt-1">
+              🛫 Region: <span class="text-indigo-600">${target.continent}</span> • 🏰 Capital: <span class="text-indigo-600">${target.capital}</span>
+            </p>
+            <button onclick="replayFlightMission()"
+              class="btn-toy mt-2 px-3.5 py-1.5 rounded-full bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-extrabold inline-flex items-center gap-1 border-b-2 border-indigo-700">
+              <span>✈️</span> <span>Fly Plane Again</span>
+            </button>
           </div>
           <div class="grid grid-cols-2 gap-3.5">
             ${options.map(opt => `
@@ -1596,25 +1629,32 @@
       `;
     }
 
+    function replayFlightMission() {
+      playTone('whoosh');
+      const startLat = selectedCountry.lat + (selectedCountry.lat > 0 ? -35 : 35);
+      const startLon = selectedCountry.lon - 65;
+      launch3DFlightMission(startLat, startLon, selectedCountry.lat, selectedCountry.lon);
+    }
+
     function checkPilot(picked, target, btn) {
       const fb = document.getElementById('quiz-feedback');
       if (picked === target) {
         btn.classList.replace('border-slate-200', 'border-emerald-500');
         btn.classList.add('bg-emerald-50');
         revealCountryAfterGuess(target, true);
-        fb.innerHTML = `<span class="text-emerald-600">✈️ Safe landing in ${selectedCountry.name}! +1 Star!</span>`;
+        fb.innerHTML = `<span class="text-emerald-600">🛬 Safe landing in ${selectedCountry.name}! +1 Star!</span>`;
         addStar(1);
-        setTimeout(startPilotGame, 1800);
+        setTimeout(startPilotGame, 1750);
       } else {
         btn.classList.replace('border-slate-200', 'border-rose-400');
         btn.classList.add('bg-rose-50');
-        fb.innerHTML = `<span class="text-rose-500">Check the 3D Globe pin on the right!</span>`;
+        fb.innerHTML = `<span class="text-rose-500">Watch the glowing radar ring on the 3D Globe!</span>`;
         playTone('oops');
       }
     }
 
     // =========================================================================
-    // 12. MODE 7: TWIN FLAGS (ORIGINAL V1 SIDE-BY-SIDE LOOK-ALIKE TWINS)
+    // 12. MODE 7: TWIN FLAGS (SIDE-BY-SIDE + AUTO-SPEECH PROMPT)
     // =========================================================================
     function startTwinsGame() {
       const pair = nextFromDeck('twinPairs', TWIN_PAIRS);
@@ -1624,58 +1664,39 @@
 
       const target = COUNTRIES.find(c => c.code === targetCode);
       const other = COUNTRIES.find(c => c.code === otherCode);
+      const pairCards = Math.random() < 0.5 ? [target, other] : [other, target];
 
-      const distractors = pickRandom(COUNTRIES.filter(c => c.code !== targetCode && c.code !== otherCode), 2);
-      const choices = pickRandom([target, other, ...distractors], 4);
-
-      hideInspectorForQuiz('Compare the twin flags carefully!', false);
+      hideInspectorForQuiz('Listen to the country name and tap its twin flag!', false);
 
       const ws = document.getElementById('workspace-content');
       ws.innerHTML = `
         <div class="max-w-xl mx-auto text-center py-3 space-y-5">
           <div>
             <span class="px-3.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-black border border-rose-200">👯 Twin Flags</span>
-            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country is the <span class="text-rose-600">highlighted twin</span>?</h2>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which flag is <span class="text-rose-600">${target.name}</span>?</h2>
             <p class="text-xs text-slate-500 font-bold mt-0.5">${pair.note}</p>
+            <button id="twin-quiz-speaker" onclick="speakText('Which flag is ${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
+              class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-rose-700 shadow-sm">
+              <span>🔊</span> <span>Hear Question Again</span>
+            </button>
           </div>
 
-          <div class="flex items-center justify-center gap-4">
-            <div class="w-36 sm:w-40 p-2.5 rounded-3xl transition-all ${
-              askFirst
-                ? 'bg-rose-50 border-4 border-rose-500 shadow-md scale-105'
-                : 'bg-slate-50 border-2 border-slate-200 opacity-85'
-            }">
-              <div class="text-[11px] font-black mb-1 ${askFirst ? 'text-rose-600' : 'text-slate-400'}">
-                ${askFirst ? '👇 THIS TWIN!' : 'Other Twin'}
-              </div>
-              <div class="flag-box"><img src="${flagUrl(pair.a)}" alt="Twin A" /></div>
-            </div>
-
-            <div class="text-xl font-black text-rose-300">VS</div>
-
-            <div class="w-36 sm:w-40 p-2.5 rounded-3xl transition-all ${
-              !askFirst
-                ? 'bg-rose-50 border-4 border-rose-500 shadow-md scale-105'
-                : 'bg-slate-50 border-2 border-slate-200 opacity-85'
-            }">
-              <div class="text-[11px] font-black mb-1 ${!askFirst ? 'text-rose-600' : 'text-slate-400'}">
-                ${!askFirst ? '👇 THIS TWIN!' : 'Other Twin'}
-              </div>
-              <div class="flag-box"><img src="${flagUrl(pair.b)}" alt="Twin B" /></div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            ${choices.map(opt => `
-              <button onclick="checkTwins('${opt.code}', '${target.code}', this)"
-                class="btn-toy py-3.5 px-4 rounded-2xl bg-white hover:bg-rose-50 border-2 border-slate-200 font-black text-slate-800 text-sm md:text-base shadow-sm">
-                ${opt.name}
+          <div class="grid grid-cols-2 gap-4 max-w-md mx-auto">
+            ${pairCards.map(card => `
+              <button onclick="checkTwins('${card.code}', '${target.code}', this)"
+                class="btn-toy p-3.5 rounded-3xl bg-white hover:bg-rose-50 border-3 border-slate-200 shadow-md space-y-2">
+                <div class="flag-box"><img src="${flagUrl(card.code)}" alt="Twin flag option" /></div>
+                <div class="text-xs font-black text-rose-500">Tap to choose</div>
               </button>
             `).join('')}
           </div>
+
           <div id="quiz-feedback" class="h-8 font-black text-base"></div>
         </div>
       `;
+
+      const spkBtn = document.getElementById('twin-quiz-speaker');
+      speakText(`Which flag is ${target.name}?`, 'en-US', spkBtn);
     }
 
     function checkTwins(picked, target, btn) {
@@ -1686,11 +1707,11 @@
         fb.innerHTML = `<span class="text-emerald-600">👯 Spot on! Sharp eyes! +1 Star!</span>`;
         revealCountryAfterGuess(target, true);
         addStar(1);
-        setTimeout(startTwinsGame, 1800);
+        setTimeout(startTwinsGame, 1750);
       } else {
         btn.classList.replace('border-slate-200', 'border-rose-400');
         btn.classList.add('bg-rose-50');
-        fb.innerHTML = `<span class="text-rose-500">Look closely at the shade or proportion!</span>`;
+        fb.innerHTML = `<span class="text-rose-500">Look closely at the shade or proportion—try the other twin!</span>`;
         playTone('oops');
       }
     }
@@ -1714,7 +1735,6 @@
       return cachedWorldFeatures50m;
     }
 
-    // Deterministic clean 2D coastline line-art generator for small island territories not in 50m TopoJSON
     function drawSynthetic2DLineArt(canvas, country, strokeColor = '#0d9488') {
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
@@ -1752,7 +1772,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Secondary islet outline
       ctx.beginPath();
       ctx.ellipse(cx + 68, cy - 34, 14, 9, 0.4, 0, Math.PI * 2);
       ctx.fill();
@@ -1840,7 +1859,7 @@
               <p class="text-xs text-slate-500 font-extrabold mt-1">Hint: Located in <span class="text-teal-600">${target.continent}</span></p>
             </div>
             <div class="flex justify-center">
-              <div class="shape-stage"><canvas id="shape-canvas" width="240" height="168"></canvas></div>
+              <div class="shape-stage"><canvas id="shape-canvas" width="248" height="172"></canvas></div>
             </div>
             <div class="grid grid-cols-2 gap-3.5">
               ${choices.map(opt => `
@@ -1885,7 +1904,7 @@
         }
         revealCountryAfterGuess(target, true);
         addStar(1);
-        setTimeout(startShapeGame, 1800);
+        setTimeout(startShapeGame, 1750);
       } else {
         btn.classList.replace('border-slate-200', 'border-rose-400');
         btn.classList.add('bg-rose-50');
@@ -1895,7 +1914,7 @@
     }
 
     // =========================================================================
-    // 14. MODE 9: FLAG PUZZLE (EXTRA-LARGE 4-YEAR-OLD 2x2 JIGSAW — ALL 245 FLAGS)
+    // 14. MODE 9: FLAG PUZZLE (EXTRA-LARGE 420x280px 2x2 JIGSAW FOR 4-YEAR-OLDS)
     // =========================================================================
     let puzzleTarget = null;
     let puzzleSlots = [null, null, null, null];
@@ -1917,7 +1936,7 @@
       selectedTrayPiece = puzzleTray[0];
       puzzleSolved = false;
 
-      hideInspectorForQuiz('Put the 4 flag pieces together!', false);
+      hideInspectorForQuiz('Put the 4 big flag pieces together!', false);
       renderPuzzleBoard();
     }
 
@@ -1929,12 +1948,12 @@
       ws.innerHTML = `
         <div class="max-w-2xl mx-auto text-center py-2 space-y-5">
           <div>
-            <span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black border border-emerald-200">🧱 Flag Puzzle (4 Pieces)</span>
+            <span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-black border border-emerald-200">🧱 Flag Puzzle (4 Big Pieces)</span>
             <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Build the flag of <span class="text-emerald-600">${c.name}</span>!</h2>
-            <p class="text-xs text-slate-500 font-bold mt-0.5">Tap a big piece below, then tap where it belongs on the board!</p>
+            <p class="text-xs text-slate-500 font-bold mt-0.5">Tap a giant piece below, then tap its spot on the board!</p>
           </div>
 
-          <!-- Extra-Large 360x240px 2x2 Jigsaw Board -->
+          <!-- Extra-Large 420x280px 2x2 Jigsaw Board -->
           <div class="flex justify-center px-2">
             <div class="puzzle-board">
               ${[0, 1, 2, 3].map(slotIdx => {
@@ -1948,7 +1967,7 @@
                 }
                 return `
                   <button onclick="placePuzzlePiece(${slotIdx})"
-                    class="btn-toy w-full h-full rounded-xl bg-white/95 hover:bg-emerald-50 border-2 border-dashed border-emerald-300 flex items-center justify-center text-emerald-500 font-black text-3xl">
+                    class="btn-toy w-full h-full rounded-2xl bg-white/95 hover:bg-emerald-50 border-3 border-dashed border-emerald-400 flex items-center justify-center text-emerald-500 font-black text-4xl">
                     ${slotIdx + 1}
                   </button>
                 `;
@@ -1956,14 +1975,14 @@
             </div>
           </div>
 
-          <!-- Extra-Large Toddler-Friendly Piece Tray (136x90px) -->
-          <div class="flex flex-wrap items-center justify-center gap-3.5 min-h-[108px]">
+          <!-- Giant Toddler-Friendly Piece Tray (160x112px each) -->
+          <div class="flex flex-wrap items-center justify-center gap-4 min-h-[120px]">
             ${puzzleTray.map(pieceId => {
               const isSelected = selectedTrayPiece === pieceId;
               return `
                 <button onclick="selectPuzzlePiece(${pieceId})"
-                  class="btn-toy w-36 h-24 p-1.5 rounded-2xl border-4 transition-all ${
-                    isSelected ? 'border-orange-500 ring-4 ring-orange-200 scale-105 bg-orange-50 shadow-md' : 'border-slate-300 bg-white shadow-sm'
+                  class="btn-toy w-40 h-28 p-2 rounded-3xl border-4 transition-all ${
+                    isSelected ? 'border-orange-500 ring-4 ring-orange-200 scale-105 bg-orange-50 shadow-lg' : 'border-slate-300 bg-white shadow-sm'
                   }">
                   <div class="puzzle-piece-crop"
                     style="background-image: url('${url}'); background-position: ${QUADRANT_POS[pieceId]};">
@@ -2000,7 +2019,7 @@
           renderPuzzleBoard();
           revealCountryAfterGuess(puzzleTarget.code, true);
           addStar(1);
-          setTimeout(startPuzzleGame, 1800);
+          setTimeout(startPuzzleGame, 1750);
         } else {
           renderPuzzleBoard();
         }
@@ -2012,12 +2031,14 @@
     }
 
     // =========================================================================
-    // 15. INTERACTIVE 3D EARTH GLOBE (THREE.JS + TWO-FINGER PINCH-TO-ZOOM)
+    // 15. INTERACTIVE 3D EARTH GLOBE + 3D AIRPLANE FLIGHT ARC + PINCH-TO-ZOOM
     // =========================================================================
-    let scene, camera, renderer, earthMesh, pinMesh;
+    let scene, camera, renderer, earthMesh, pinMesh, radarRingMesh, planeGroup, flightArcLine;
     let targetRotX = 0.2, targetRotY = -1.7;
     let isDragging = false, prevX = 0, prevY = 0;
     let initialPinchDist = null;
+    let flightProgress = 1;
+    let flightCurve = null;
 
     function getTouchDistance(t1, t2) {
       const dx = t1.clientX - t2.clientX;
@@ -2025,10 +2046,31 @@
       return Math.hypot(dx, dy);
     }
 
+    function build3DAirplane() {
+      const group = new THREE.Group();
+      const bodyMat = new THREE.MeshPhongMaterial({ color: 0xfacc15, shininess: 60 });
+      const wingMat = new THREE.MeshPhongMaterial({ color: 0xf43f5e, shininess: 40 });
+
+      const fuselage = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.14, 12), bodyMat);
+      fuselage.rotation.x = Math.PI / 2;
+      group.add(fuselage);
+
+      const wings = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.008, 0.042), wingMat);
+      wings.position.z = -0.01;
+      group.add(wings);
+
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.035, 0.015), wingMat);
+      tail.position.set(0, 0.018, -0.055);
+      group.add(tail);
+
+      group.visible = false;
+      return group;
+    }
+
     function initGlobe() {
       const container = document.getElementById('globe-container');
       const w = container.clientWidth || 320;
-      const h = container.clientHeight || 265;
+      const h = container.clientHeight || 270;
 
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
@@ -2039,7 +2081,7 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       container.insertBefore(renderer.domElement, container.firstChild);
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.88));
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
       const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
       dirLight.position.set(5, 3, 5);
       scene.add(dirLight);
@@ -2057,7 +2099,15 @@
       pinMesh = new THREE.Mesh(pinGeo, pinMat);
       earthMesh.add(pinMesh);
 
-      // Mouse drag rotation (desktop)
+      const ringGeo = new THREE.RingGeometry(0.06, 0.11, 32);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+      radarRingMesh = new THREE.Mesh(ringGeo, ringMat);
+      radarRingMesh.visible = false;
+      earthMesh.add(radarRingMesh);
+
+      planeGroup = build3DAirplane();
+      earthMesh.add(planeGroup);
+
       container.addEventListener('mousedown', (e) => {
         isDragging = true;
         prevX = e.clientX;
@@ -2074,7 +2124,6 @@
       });
       window.addEventListener('mouseup', () => { isDragging = false; });
 
-      // Touch single-finger rotate + two-finger pinch-to-zoom (tablet & mobile)
       container.addEventListener('touchstart', (e) => {
         if (e.touches.length === 2) {
           isDragging = false;
@@ -2109,7 +2158,6 @@
         if (e.touches.length === 0) isDragging = false;
       });
 
-      // Mouse wheel zoom (desktop)
       container.addEventListener('wheel', (e) => {
         e.preventDefault();
         zoomGlobe(e.deltaY * 0.0015);
@@ -2139,7 +2187,57 @@
       );
     }
 
+    function clearFlightMissionVisuals() {
+      if (flightArcLine && earthMesh) {
+        earthMesh.remove(flightArcLine);
+        flightArcLine = null;
+      }
+      if (planeGroup) planeGroup.visible = false;
+      if (radarRingMesh) radarRingMesh.visible = false;
+    }
+
+    function launch3DFlightMission(fromLat, fromLon, toLat, toLon) {
+      if (!earthMesh) return;
+      clearFlightMissionVisuals();
+
+      const startVec = latLonToVec3(fromLat, fromLon, 1.03);
+      const endVec = latLonToVec3(toLat, toLon, 1.03);
+
+      if (startVec.distanceTo(endVec) < 0.25) {
+        startVec.copy(latLonToVec3(toLat > 0 ? toLat - 40 : toLat + 40, toLon - 70, 1.03));
+      }
+
+      const midVec = startVec.clone().add(endVec).multiplyScalar(0.5);
+      const arcHeight = 1.38 + startVec.distanceTo(endVec) * 0.16;
+      midVec.normalize().multiplyScalar(arcHeight);
+
+      flightCurve = new THREE.QuadraticBezierCurve3(startVec, midVec, endVec);
+      const points = flightCurve.getPoints(48);
+      const arcGeo = new THREE.BufferGeometry().setFromPoints(points);
+      const arcMat = new THREE.LineBasicMaterial({ color: 0xfacc15, linewidth: 2 });
+      flightArcLine = new THREE.Line(arcGeo, arcMat);
+      earthMesh.add(flightArcLine);
+
+      pinMesh.visible = true;
+      pinMesh.position.copy(latLonToVec3(toLat, toLon, 1.02));
+      radarRingMesh.visible = true;
+      radarRingMesh.position.copy(latLonToVec3(toLat, toLon, 1.025));
+      radarRingMesh.lookAt(radarRingMesh.position.clone().multiplyScalar(2));
+
+      planeGroup.visible = true;
+      flightProgress = 0;
+
+      const theta = (toLon + 180) * (Math.PI / 180);
+      targetRotY = -theta + Math.PI / 2;
+      targetRotX = (toLat * Math.PI) / 180 * 0.75;
+
+      const ns = toLat >= 0 ? `${toLat.toFixed(1)}°N` : `${Math.abs(toLat).toFixed(1)}°S`;
+      const ew = toLon >= 0 ? `${toLon.toFixed(1)}°E` : `${Math.abs(toLon).toFixed(1)}°W`;
+      document.getElementById('globe-coords').textContent = `${ns}, ${ew}`;
+    }
+
     function hideGlobePin() {
+      clearFlightMissionVisuals();
       if (pinMesh) pinMesh.visible = false;
       document.getElementById('globe-coords').textContent = '??.??°, ??.??°';
     }
@@ -2178,6 +2276,23 @@
         earthMesh.rotation.y += (targetRotY - earthMesh.rotation.y) * 0.1;
         earthMesh.rotation.x += (targetRotX - earthMesh.rotation.x) * 0.1;
       }
+
+      if (planeGroup && planeGroup.visible && flightCurve) {
+        if (flightProgress < 1) {
+          flightProgress = Math.min(1, flightProgress + 0.016);
+          const pos = flightCurve.getPoint(flightProgress);
+          const nextPos = flightCurve.getPoint(Math.min(1, flightProgress + 0.02));
+          planeGroup.position.copy(pos);
+          planeGroup.up.copy(pos.clone().normalize());
+          planeGroup.lookAt(nextPos);
+        }
+      }
+
+      if (radarRingMesh && radarRingMesh.visible) {
+        const pulse = 1 + 0.35 * Math.sin(Date.now() * 0.008);
+        radarRingMesh.scale.set(pulse, pulse, 1);
+      }
+
       if (renderer && scene && camera) {
         renderer.render(scene, camera);
       }
