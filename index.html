@@ -1,1308 +1,1429 @@
-window) {
-unlocked = true;
-try {
-window.speechSynthesis.cancel();
-window.speechSynthesis.resume();
-const silent = new SpeechSynthesisUtterance(' ');
-silent.volume = 0.01;
-window.currentUtterance = silent;
-window.speechSynthesis.speak(silent);
-} catch (e) {}
-}
-}
-document.addEventListener('pointerdown', unlockAllAudio, { passive: true });
-document.addEventListener('touchstart', unlockAllAudio, { passive: true });
-
-function playTone(type) {
-  initAudioContext();
-  if (!audioCtx) return;
-  const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-
-  if (type === 'pop') {
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(580, now);
-    osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-    osc.start(now);
-    osc.stop(now + 0.1);
-  } else if (type === 'win') {
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(523.25, now);
-    osc.frequency.setValueAtTime(659.25, now + 0.09);
-    osc.frequency.setValueAtTime(783.99, now + 0.18);
-    osc.frequency.setValueAtTime(1046.5, now + 0.27);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-    osc.start(now);
-    osc.stop(now + 0.48);
-  } else if (type === 'oops') {
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(280, now);
-    osc.frequency.linearRampToValueAtTime(210, now + 0.2);
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-    osc.start(now);
-    osc.stop(now + 0.22);
-  }
-}
-
-// Online TTS Fallback (Google Translate TTS uses a natural female voice by default!)
-function playOnlineTTS(text, langCode = 'en') {
-  try {
-    if (window.currentFallbackAudio) {
-      window.currentFallbackAudio.pause();
-      window.currentFallbackAudio = null;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>World Flags 245 — Interactive Globe & 8 Games</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #fff7ed 0%, #f0f9ff 50%, #fdf2f8 100%);
+      color: #1e293b;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
-    const shortLang = (langCode || 'en').split('-')[0].toLowerCase();
-    const url = `[https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=$](https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=$){encodeURIComponent(shortLang)}&q=${encodeURIComponent(text)}`;
-    const audio = new Audio();
-    audio.referrerPolicy = 'no-referrer';
-    audio.src = url;
-    window.currentFallbackAudio = audio;
-    audio.play().catch(() => {
-      if (shortLang !== 'en') {
-        const enAudio = new Audio();
-        enAudio.referrerPolicy = 'no-referrer';
-        enAudio.src = `[https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=$](https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=$){encodeURIComponent(text)}`;
-        window.currentFallbackAudio = enAudio;
-        enAudio.play().catch(() => {});
+    h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #ffedd5; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: #fb923c; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #f97316; }
+
+    .flag-box {
+      aspect-ratio: 3 / 2;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+      border: 2px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .flag-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .btn-toy {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+    }
+    .btn-toy:active {
+      transform: scale(0.95) translateY(2px);
+    }
+
+    .zoom-crop-wrap {
+      width: 240px;
+      height: 160px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 4px solid #fb923c;
+      box-shadow: 0 10px 25px rgba(251, 146, 60, 0.25);
+      position: relative;
+      background: #fff;
+    }
+    .zoom-crop-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(2.8);
+      transition: transform 0.5s ease;
+    }
+    .zoom-crop-wrap.revealed img {
+      transform: scale(1);
+    }
+
+    .shape-stage {
+      width: 260px;
+      height: 190px;
+      border-radius: 24px;
+      background: #f0fdfa;
+      border: 3px solid #5eead4;
+      box-shadow: inset 0 2px 8px rgba(20, 184, 166, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      position: relative;
+    }
+
+    #globe-container {
+      width: 100%;
+      height: 265px;
+      border-radius: 22px;
+      background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      border: 3px solid #bae6fd;
+    }
+    #globe-container:active { cursor: grabbing; }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+    }
+    .speaking-pulse { animation: pulseGlow 1.2s infinite; }
+  </style>
+</head>
+<body class="select-none">
+
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-orange-100 px-4 py-2.5 shadow-sm">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-400 to-pink-500 text-white flex items-center justify-center text-2xl shadow-sm font-display border-b-4 border-pink-700">🌍</div>
+        <div>
+          <h1 class="text-lg md:text-xl font-bold text-slate-800 leading-tight">World Flags 245</h1>
+          <p class="text-xs text-pink-600 font-bold">Tap any flag to hear its name & local greeting!</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-test-voice" onclick="testAudioSystem()" class="btn-toy px-3.5 py-1.5 rounded-2xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs md:text-sm font-extrabold flex items-center gap-1.5 border-2 border-pink-300">
+          <span>🎀</span> <span>Girl Voice</span>
+        </button>
+        <div class="px-3.5 py-1.5 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-800 text-xs md:text-sm font-black flex items-center gap-1.5">
+          <span>⭐</span> <span id="star-count">0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto p-3 md:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <nav class="lg:col-span-2 lg:sticky lg:top-[76px] bg-white/95 rounded-3xl p-3 shadow-sm border-2 border-orange-100">
+      <div class="text-[11px] font-black uppercase tracking-wider text-orange-400 px-2 mb-2 hidden lg:block">Play Modes (8)</div>
+      <div id="mode-buttons" class="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-1 gap-2"></div>
+    </nav>
+
+    <section class="lg:col-span-7 bg-white/95 rounded-3xl p-4 md:p-5 shadow-sm border-2 border-orange-100 min-h-[75vh]">
+      <div id="cards-toolbar" class="mb-4 space-y-2.5">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-orange-400">🔍</span>
+            <input id="search-input" type="text" placeholder="Search 245 countries, capitals, greetings..."
+              class="w-full pl-9 pr-8 py-2 rounded-2xl bg-orange-50/60 border-2 border-orange-200 text-sm font-bold text-slate-700 focus:outline-none focus:border-pink-400 focus:bg-white" />
+            <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 font-bold">✕</button>
+          </div>
+          <div class="text-xs font-black text-orange-700 bg-orange-100 border border-orange-200 px-3.5 py-2 rounded-2xl flex items-center justify-center whitespace-nowrap">
+            Flags: <span id="visible-count" class="text-pink-600 ml-1">245</span>
+          </div>
+        </div>
+        <div id="continent-pills" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div id="workspace-content"></div>
+    </section>
+
+    <aside class="lg:col-span-3 lg:sticky lg:top-[76px] bg-white/95 rounded-3xl p-4 shadow-sm border-2 border-sky-100 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-black uppercase tracking-wider text-sky-500">3D Earth Explorer</span>
+        <div class="flex gap-1">
+          <button onclick="zoomGlobe(-0.55)" class="btn-toy w-7 h-7 rounded-xl bg-sky-100 hover:bg-sky-200 font-black text-sky-800 text-sm" title="Zoom In">+</button>
+          <button onclick="zoomGlobe(0.55)" class="btn-toy w-7 h-7 rounded-xl bg-sky-100 hover:bg-sky-200 font-black text-sky-800 text-sm" title="Zoom Out">−</button>
+          <button onclick="resetGlobe()" class="btn-toy px-2.5 h-7 rounded-xl bg-sky-100 hover:bg-sky-200 font-extrabold text-sky-800 text-xs">Reset</button>
+        </div>
+      </div>
+
+      <div id="globe-container">
+        <div class="absolute bottom-2 left-2.5 right-2.5 flex justify-between items-center pointer-events-none text-[11px] text-slate-300/80 font-semibold">
+          <span>Drag to spin • Scroll/Pinch to zoom</span>
+          <span id="globe-coords">15.8°N, 100.9°E</span>
+        </div>
+      </div>
+
+      <div id="inspector-card" class="bg-gradient-to-b from-orange-50/80 to-pink-50/60 rounded-3xl p-3.5 border-2 border-orange-100 space-y-3"></div>
+    </aside>
+
+  </main>
+
+  <script>
+    let audioCtx = null;
+    let cachedVoices = [];
+    window.currentUtterance = null;
+    window.currentFallbackAudio = null;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
       }
-    });
-  } catch (e) {}
-}
-
-function pickBestVoice(lang) {
-  if (!cachedVoices || cachedVoices.length === 0) return null;
-  const targetPrefix = lang.split('-')[0].toLowerCase();
-  const langVoices = cachedVoices.filter(v => v.lang.toLowerCase().startsWith(targetPrefix));
-  const pool = langVoices.length > 0 ? langVoices : cachedVoices;
-
-  const femaleKeywords = ['female', 'woman', 'girl', 'samantha', 'victoria', 'karen', 'moira', 'tessa', 'zira', 'jenny', 'aria', 'sara', 'google us english', 'google uk english female', 'siri', 'serena', 'allison', 'ava', 'susan', 'hazel'];
-  const maleKeywords = ['male', 'man', 'boy', 'david', 'mark', 'daniel', 'alex', 'fred', 'george', 'uk english male', 'ryan', 'guy'];
-
-  if (voiceGender === 'girl') {
-    const femaleMatch = pool.find(v => femaleKeywords.some(k => v.name.toLowerCase().includes(k)));
-    if (femaleMatch) return femaleMatch;
-    const nonMale = pool.find(v => !maleKeywords.some(k => v.name.toLowerCase().includes(k)));
-    return nonMale || pool[0];
-  } else {
-    const maleMatch = pool.find(v => maleKeywords.some(k => v.name.toLowerCase().includes(k)));
-    return maleMatch || pool[0];
-  }
-}
-
-function speakText(text, lang = 'en-US', btnEl = null) {
-  if (!text) return;
-  unlockAllAudio();
-
-  if (btnEl) {
-    btnEl.classList.add('speaking-pulse');
-    setTimeout(() => btnEl.classList.remove('speaking-pulse'), 1300);
-  }
-
-  if (window.currentFallbackAudio) {
-    window.currentFallbackAudio.pause();
-  }
-
-  if (!('speechSynthesis' in window)) {
-    playOnlineTTS(text, lang);
-    return;
-  }
-
-  try {
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.resume();
-    loadVoices();
-
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang;
-    utter.rate = 0.94;
-    // Higher friendly pitch for Girl Voice, lower pitch for Boy Voice
-    utter.pitch = voiceGender === 'girl' ? 1.22 : 0.92;
-    utter.volume = 1.0;
-
-    const chosenVoice = pickBestVoice(lang);
-    if (chosenVoice) {
-      utter.voice = chosenVoice;
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
     }
 
-    let started = false;
-    utter.onstart = () => { started = true; };
-    utter.onerror = () => {
-      if (!started) playOnlineTTS(text, lang);
-    };
+    function loadVoices() {
+      if ('speechSynthesis' in window) {
+        const v = window.speechSynthesis.getVoices();
+        if (v && v.length > 0) cachedVoices = v;
+      }
+    }
 
-    window.currentUtterance = utter;
-    window.speechSynthesis.speak(utter);
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
 
-    setTimeout(() => {
-      if (!started && !window.speechSynthesis.speaking) {
+    let unlocked = false;
+    function unlockAllAudio() {
+      initAudioContext();
+      loadVoices();
+      if (!unlocked && 'speechSynthesis' in window) {
+        unlocked = true;
+        try {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.resume();
+          const silent = new SpeechSynthesisUtterance(' ');
+          silent.volume = 0.01;
+          window.currentUtterance = silent;
+          window.speechSynthesis.speak(silent);
+        } catch (e) {}
+      }
+    }
+    document.addEventListener('pointerdown', unlockAllAudio, { passive: true });
+    document.addEventListener('touchstart', unlockAllAudio, { passive: true });
+
+    function playTone(type) {
+      initAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'pop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(580, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      } else if (type === 'win') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.09);
+        osc.frequency.setValueAtTime(783.99, now + 0.18);
+        osc.frequency.setValueAtTime(1046.5, now + 0.27);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      } else if (type === 'oops') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.linearRampToValueAtTime(210, now + 0.2);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+    }
+
+    function playOnlineTTS(text, langCode = 'en') {
+      try {
+        if (window.currentFallbackAudio) {
+          window.currentFallbackAudio.pause();
+          window.currentFallbackAudio = null;
+        }
+        const shortLang = (langCode || 'en').split('-')[0].toLowerCase();
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(shortLang)}&q=${encodeURIComponent(text)}`;
+        const audio = new Audio();
+        audio.referrerPolicy = 'no-referrer';
+        audio.src = url;
+        window.currentFallbackAudio = audio;
+        audio.play().catch(() => {
+          if (shortLang !== 'en') {
+            const enAudio = new Audio();
+            enAudio.referrerPolicy = 'no-referrer';
+            enAudio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text)}`;
+            window.currentFallbackAudio = enAudio;
+            enAudio.play().catch(() => {});
+          }
+        });
+      } catch (e) {}
+    }
+
+    function pickGirlVoice(lang) {
+      if (!cachedVoices || cachedVoices.length === 0) return null;
+      const targetPrefix = lang.split('-')[0].toLowerCase();
+      const langVoices = cachedVoices.filter(v => v.lang.toLowerCase().startsWith(targetPrefix));
+      const pool = langVoices.length > 0 ? langVoices : cachedVoices;
+
+      const femaleKeywords = ['female', 'woman', 'girl', 'samantha', 'victoria', 'karen', 'moira', 'tessa', 'zira', 'jenny', 'aria', 'sara', 'google us english', 'google uk english female', 'siri', 'serena', 'allison', 'ava', 'susan', 'hazel'];
+      const maleKeywords = ['male', 'man', 'boy', 'david', 'mark', 'daniel', 'alex', 'fred', 'george', 'uk english male', 'ryan', 'guy'];
+
+      const femaleMatch = pool.find(v => femaleKeywords.some(k => v.name.toLowerCase().includes(k)));
+      if (femaleMatch) return femaleMatch;
+      const nonMale = pool.find(v => !maleKeywords.some(k => v.name.toLowerCase().includes(k)));
+      return nonMale || pool[0];
+    }
+
+    function speakText(text, lang = 'en-US', btnEl = null) {
+      if (!text) return;
+      unlockAllAudio();
+
+      if (btnEl) {
+        btnEl.classList.add('speaking-pulse');
+        setTimeout(() => btnEl.classList.remove('speaking-pulse'), 1300);
+      }
+
+      if (window.currentFallbackAudio) {
+        window.currentFallbackAudio.pause();
+      }
+
+      if (!('speechSynthesis' in window)) {
+        playOnlineTTS(text, lang);
+        return;
+      }
+
+      try {
         window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+        loadVoices();
+
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        utter.rate = 0.94;
+        utter.pitch = 1.24;
+        utter.volume = 1.0;
+
+        const chosenVoice = pickGirlVoice(lang);
+        if (chosenVoice) {
+          utter.voice = chosenVoice;
+        }
+
+        let started = false;
+        utter.onstart = () => { started = true; };
+        utter.onerror = () => {
+          if (!started) playOnlineTTS(text, lang);
+        };
+
+        window.currentUtterance = utter;
+        window.speechSynthesis.speak(utter);
+
+        setTimeout(() => {
+          if (!started && !window.speechSynthesis.speaking) {
+            window.speechSynthesis.cancel();
+            playOnlineTTS(text, lang);
+          }
+        }, 450);
+
+      } catch (err) {
         playOnlineTTS(text, lang);
       }
-    }, 450);
+    }
 
-  } catch (err) {
-    playOnlineTTS(text, lang);
-  }
-}
+    function speakCountryFull(country, btnEl = null) {
+      playTone('pop');
+      speakText(`${country.name}! ${country.hello}!`, 'en-US', btnEl);
+    }
 
-function speakCountryFull(country, btnEl = null) {
-  playTone('pop');
-  speakText(`${country.name}! ${country.hello}!`, 'en-US', btnEl);
-}
+    function testAudioSystem() {
+      playTone('win');
+      speakText('Yay! Hello Richard and Aurora! Let us explore world flags!', 'en-US', document.getElementById('btn-test-voice'));
+    }
 
-function testAudioSystem() {
-  playTone('win');
-  speakText('Yay! Hello Richard and Aurora! Let us explore world flags!', 'en-US', document.getElementById('btn-test-voice'));
-}
+    const COUNTRIES = [
+      { code: "af", name: "Afghanistan", capital: "Kabul", continent: "Asia", lang: "Pashto / Dari", hello: "Salam", lat: 33.9, lon: 67.7 },
+      { code: "ax", name: "Åland Islands", capital: "Mariehamn", continent: "Europe", lang: "Swedish", hello: "Hej", lat: 60.1, lon: 19.9 },
+      { code: "al", name: "Albania", capital: "Tirana", continent: "Europe", lang: "Albanian", hello: "Përshëndetje", lat: 41.1, lon: 20.1 },
+      { code: "dz", name: "Algeria", capital: "Algiers", continent: "Africa", lang: "Arabic", hello: "As-salamu alaykum", lat: 28.0, lon: 1.6 },
+      { code: "as", name: "American Samoa", capital: "Pago Pago", continent: "Oceania", lang: "Samoan / English", hello: "Talofa", lat: -14.2, lon: -170.7 },
+      { code: "ad", name: "Andorra", capital: "Andorra la Vella", continent: "Europe", lang: "Catalan", hello: "Hola", lat: 42.5, lon: 1.5 },
+      { code: "ao", name: "Angola", capital: "Luanda", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: -11.2, lon: 17.8 },
+      { code: "ai", name: "Anguilla", capital: "The Valley", continent: "North America", lang: "English", hello: "Hello", lat: 18.2, lon: -63.0 },
+      { code: "aq", name: "Antarctica", capital: "Research Stations", continent: "Antarctica", lang: "International", hello: "Hello Explorers", lat: -75.2, lon: 0.0 },
+      { code: "ag", name: "Antigua and Barbuda", capital: "Saint John's", continent: "North America", lang: "English", hello: "Hello", lat: 17.0, lon: -61.8 },
+      { code: "ar", name: "Argentina", capital: "Buenos Aires", continent: "South America", lang: "Spanish", hello: "Hola", lat: -38.4, lon: -63.6 },
+      { code: "am", name: "Armenia", capital: "Yerevan", continent: "Asia", lang: "Armenian", hello: "Barev", lat: 40.0, lon: 45.0 },
+      { code: "aw", name: "Aruba", capital: "Oranjestad", continent: "North America", lang: "Dutch / Papiamento", hello: "Bon dia", lat: 12.5, lon: -69.9 },
+      { code: "au", name: "Australia", capital: "Canberra", continent: "Oceania", lang: "English", hello: "G'day", lat: -25.2, lon: 133.7 },
+      { code: "at", name: "Austria", capital: "Vienna", continent: "Europe", lang: "German", hello: "Servus / Hallo", lat: 47.5, lon: 14.5 },
+      { code: "az", name: "Azerbaijan", capital: "Baku", continent: "Asia", lang: "Azerbaijani", hello: "Salam", lat: 40.1, lon: 47.5 },
+      { code: "bs", name: "Bahamas", capital: "Nassau", continent: "North America", lang: "English", hello: "Hello", lat: 25.0, lon: -77.3 },
+      { code: "bh", name: "Bahrain", capital: "Manama", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 26.0, lon: 50.5 },
+      { code: "bd", name: "Bangladesh", capital: "Dhaka", continent: "Asia", lang: "Bengali", hello: "Assalamu Alaikum", lat: 23.6, lon: 90.3 },
+      { code: "bb", name: "Barbados", capital: "Bridgetown", continent: "North America", lang: "English", hello: "Hello", lat: 13.1, lon: -59.5 },
+      { code: "by", name: "Belarus", capital: "Minsk", continent: "Europe", lang: "Belarusian / Russian", hello: "Pryvitannie", lat: 53.7, lon: 27.9 },
+      { code: "be", name: "Belgium", capital: "Brussels", continent: "Europe", lang: "Dutch / French", hello: "Hallo / Bonjour", lat: 50.5, lon: 4.4 },
+      { code: "bz", name: "Belize", capital: "Belmopan", continent: "North America", lang: "English", hello: "Hello", lat: 17.1, lon: -88.4 },
+      { code: "bj", name: "Benin", capital: "Porto-Novo", continent: "Africa", lang: "French", hello: "Bonjour", lat: 9.3, lon: 2.3 },
+      { code: "bm", name: "Bermuda", capital: "Hamilton", continent: "North America", lang: "English", hello: "Hello", lat: 32.3, lon: -64.7 },
+      { code: "bt", name: "Bhutan", capital: "Thimphu", continent: "Asia", lang: "Dzongkha", hello: "Kuzu zangpo la", lat: 27.5, lon: 90.4 },
+      { code: "bo", name: "Bolivia", capital: "Sucre", continent: "South America", lang: "Spanish", hello: "Hola", lat: -16.2, lon: -63.5 },
+      { code: "bq", name: "Bonaire, Sint Eustatius & Saba", capital: "Kralendijk", continent: "North America", lang: "Dutch / Papiamento", hello: "Bon bini", lat: 12.1, lon: -68.2 },
+      { code: "ba", name: "Bosnia and Herzegovina", capital: "Sarajevo", continent: "Europe", lang: "Bosnian", hello: "Zdravo", lat: 43.9, lon: 17.6 },
+      { code: "bw", name: "Botswana", capital: "Gaborone", continent: "Africa", lang: "Setswana / English", hello: "Dumela", lat: -22.3, lon: 24.6 },
+      { code: "bv", name: "Bouvet Island", capital: "Uninhabited", continent: "Antarctica", lang: "Norwegian", hello: "Hei", lat: -54.4, lon: 3.4 },
+      { code: "br", name: "Brazil", capital: "Brasília", continent: "South America", lang: "Portuguese", hello: "Olá / Oi", lat: -14.2, lon: -51.9 },
+      { code: "io", name: "British Indian Ocean Territory", capital: "Diego Garcia", continent: "Asia", lang: "English", hello: "Hello", lat: -6.3, lon: 71.8 },
+      { code: "bn", name: "Brunei", capital: "Bandar Seri Begawan", continent: "Asia", lang: "Malay", hello: "Selamat datang", lat: 4.5, lon: 114.7 },
+      { code: "bg", name: "Bulgaria", capital: "Sofia", continent: "Europe", lang: "Bulgarian", hello: "Zdraveyte", lat: 42.7, lon: 25.4 },
+      { code: "bf", name: "Burkina Faso", capital: "Ouagadougou", continent: "Africa", lang: "French", hello: "Bonjour", lat: 12.2, lon: -1.5 },
+      { code: "bi", name: "Burundi", capital: "Gitega", continent: "Africa", lang: "Kirundi / French", hello: "Amahoro", lat: -3.3, lon: 29.9 },
+      { code: "cv", name: "Cabo Verde", capital: "Praia", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: 16.0, lon: -24.0 },
+      { code: "kh", name: "Cambodia", capital: "Phnom Penh", continent: "Asia", lang: "Khmer", hello: "Sua sdei", lat: 12.5, lon: 104.9 },
+      { code: "cm", name: "Cameroon", capital: "Yaoundé", continent: "Africa", lang: "French / English", hello: "Bonjour / Hello", lat: 7.3, lon: 12.3 },
+      { code: "ca", name: "Canada", capital: "Ottawa", continent: "North America", lang: "English / French", hello: "Hello / Bonjour", lat: 56.1, lon: -106.3 },
+      { code: "ky", name: "Cayman Islands", capital: "George Town", continent: "North America", lang: "English", hello: "Hello", lat: 19.3, lon: -81.2 },
+      { code: "cf", name: "Central African Republic", capital: "Bangui", continent: "Africa", lang: "Sango / French", hello: "Bara ala", lat: 6.6, lon: 20.9 },
+      { code: "td", name: "Chad", capital: "N'Djamena", continent: "Africa", lang: "French / Arabic", hello: "Bonjour", lat: 15.4, lon: 18.7 },
+      { code: "cl", name: "Chile", capital: "Santiago", continent: "South America", lang: "Spanish", hello: "Hola", lat: -35.6, lon: -71.5 },
+      { code: "cn", name: "China", capital: "Beijing", continent: "Asia", lang: "Mandarin Chinese", hello: "Nǐ hǎo", lat: 35.8, lon: 104.1 },
+      { code: "cx", name: "Christmas Island", capital: "Flying Fish Cove", continent: "Asia", lang: "English", hello: "Hello", lat: -10.4, lon: 105.6 },
+      { code: "cc", name: "Cocos (Keeling) Islands", capital: "West Island", continent: "Asia", lang: "Malay / English", hello: "Selamat pagi", lat: -12.1, lon: 96.8 },
+      { code: "co", name: "Colombia", capital: "Bogotá", continent: "South America", lang: "Spanish", hello: "Hola", lat: 4.5, lon: -74.2 },
+      { code: "km", name: "Comoros", capital: "Moroni", continent: "Africa", lang: "Comorian / Arabic", hello: "Bariza", lat: -11.6, lon: 43.3 },
+      { code: "cg", name: "Congo", capital: "Brazzaville", continent: "Africa", lang: "French", hello: "Bonjour", lat: -0.2, lon: 15.8 },
+      { code: "cd", name: "Congo (DRC)", capital: "Kinshasa", continent: "Africa", lang: "French", hello: "Mbote / Bonjour", lat: -4.0, lon: 21.7 },
+      { code: "ck", name: "Cook Islands", capital: "Avarua", continent: "Oceania", lang: "Cook Islands Māori", hello: "Kia orana", lat: -21.2, lon: -159.7 },
+      { code: "cr", name: "Costa Rica", capital: "San José", continent: "North America", lang: "Spanish", hello: "Pura vida / Hola", lat: 9.7, lon: -83.7 },
+      { code: "ci", name: "Côte d'Ivoire", capital: "Yamoussoukro", continent: "Africa", lang: "French", hello: "Bonjour", lat: 7.5, lon: -5.5 },
+      { code: "hr", name: "Croatia", capital: "Zagreb", continent: "Europe", lang: "Croatian", hello: "Bok / Zdravo", lat: 45.1, lon: 15.2 },
+      { code: "cu", name: "Cuba", capital: "Havana", continent: "North America", lang: "Spanish", hello: "Hola", lat: 21.5, lon: -77.7 },
+      { code: "cw", name: "Curaçao", capital: "Willemstad", continent: "North America", lang: "Papiamento / Dutch", hello: "Bon dia", lat: 12.1, lon: -68.9 },
+      { code: "cy", name: "Cyprus", capital: "Nicosia", continent: "Europe", lang: "Greek / Turkish", hello: "Yia sou", lat: 35.1, lon: 33.4 },
+      { code: "cz", name: "Czechia", capital: "Prague", continent: "Europe", lang: "Czech", hello: "Ahoj", lat: 49.8, lon: 15.4 },
+      { code: "dk", name: "Denmark", capital: "Copenhagen", continent: "Europe", lang: "Danish", hello: "Hej", lat: 56.2, lon: 9.5 },
+      { code: "dj", name: "Djibouti", capital: "Djibouti", continent: "Africa", lang: "French / Arabic", hello: "Marhaba", lat: 11.8, lon: 42.5 },
+      { code: "dm", name: "Dominica", capital: "Roseau", continent: "North America", lang: "English", hello: "Hello", lat: 15.4, lon: -61.3 },
+      { code: "do", name: "Dominican Republic", capital: "Santo Domingo", continent: "North America", lang: "Spanish", hello: "Hola", lat: 18.7, lon: -70.1 },
+      { code: "ec", name: "Ecuador", capital: "Quito", continent: "South America", lang: "Spanish", hello: "Hola", lat: -1.8, lon: -78.1 },
+      { code: "eg", name: "Egypt", capital: "Cairo", continent: "Africa", lang: "Arabic", hello: "Ahlan", lat: 26.8, lon: 30.8 },
+      { code: "sv", name: "El Salvador", capital: "San Salvador", continent: "North America", lang: "Spanish", hello: "Hola", lat: 13.7, lon: -88.8 },
+      { code: "gq", name: "Equatorial Guinea", capital: "Malabo", continent: "Africa", lang: "Spanish / French", hello: "Hola", lat: 1.6, lon: 10.2 },
+      { code: "er", name: "Eritrea", capital: "Asmara", continent: "Africa", lang: "Tigrinya / Arabic", hello: "Selam", lat: 15.1, lon: 39.7 },
+      { code: "ee", name: "Estonia", capital: "Tallinn", continent: "Europe", lang: "Estonian", hello: "Tere", lat: 58.5, lon: 25.0 },
+      { code: "sz", name: "Eswatini", capital: "Mbabane", continent: "Africa", lang: "Swazi / English", hello: "Sawubona", lat: -26.5, lon: 31.4 },
+      { code: "et", name: "Ethiopia", capital: "Addis Ababa", continent: "Africa", lang: "Amharic", hello: "Selam", lat: 9.1, lon: 40.4 },
+      { code: "fk", name: "Falkland Islands", capital: "Stanley", continent: "South America", lang: "English", hello: "Hello", lat: -51.7, lon: -59.5 },
+      { code: "fo", name: "Faroe Islands", capital: "Tórshavn", continent: "Europe", lang: "Faroese", hello: "Halló", lat: 61.8, lon: -6.9 },
+      { code: "fj", name: "Fiji", capital: "Suva", continent: "Oceania", lang: "Fijian / English", hello: "Bula", lat: -17.7, lon: 178.0 },
+      { code: "fi", name: "Finland", capital: "Helsinki", continent: "Europe", lang: "Finnish", hello: "Moi / Hei", lat: 61.9, lon: 25.7 },
+      { code: "fr", name: "France", capital: "Paris", continent: "Europe", lang: "French", hello: "Bonjour", lat: 46.2, lon: 2.2 },
+      { code: "gf", name: "French Guiana", capital: "Cayenne", continent: "South America", lang: "French", hello: "Bonjour", lat: 3.9, lon: -53.1 },
+      { code: "pf", name: "French Polynesia", capital: "Papeete", continent: "Oceania", lang: "French / Tahitian", hello: "Ia ora na", lat: -17.6, lon: -149.4 },
+      { code: "tf", name: "French Southern Territories", capital: "Port-aux-Français", continent: "Antarctica", lang: "French", hello: "Bonjour", lat: -49.2, lon: 69.3 },
+      { code: "ga", name: "Gabon", capital: "Libreville", continent: "Africa", lang: "French", hello: "Bonjour", lat: -0.8, lon: 11.6 },
+      { code: "gm", name: "Gambia", capital: "Banjul", continent: "Africa", lang: "English", hello: "Hello", lat: 13.4, lon: -15.3 },
+      { code: "ge", name: "Georgia", capital: "Tbilisi", continent: "Asia", lang: "Georgian", hello: "Gamarjoba", lat: 42.3, lon: 43.3 },
+      { code: "de", name: "Germany", capital: "Berlin", continent: "Europe", lang: "German", hello: "Hallo", lat: 51.1, lon: 10.4 },
+      { code: "gh", name: "Ghana", capital: "Accra", continent: "Africa", lang: "English", hello: "Akwaaba", lat: 7.9, lon: -1.0 },
+      { code: "gi", name: "Gibraltar", capital: "Gibraltar", continent: "Europe", lang: "English", hello: "Hello", lat: 36.1, lon: -5.3 },
+      { code: "gr", name: "Greece", capital: "Athens", continent: "Europe", lang: "Greek", hello: "Yia sou", lat: 39.0, lon: 21.8 },
+      { code: "gl", name: "Greenland", capital: "Nuuk", continent: "North America", lang: "Greenlandic", hello: "Aluu", lat: 71.7, lon: -42.6 },
+      { code: "gd", name: "Grenada", capital: "St. George's", continent: "North America", lang: "English", hello: "Hello", lat: 12.1, lon: -61.6 },
+      { code: "gp", name: "Guadeloupe", capital: "Basse-Terre", continent: "North America", lang: "French", hello: "Bonjour", lat: 16.2, lon: -61.5 },
+      { code: "gu", name: "Guam", capital: "Hagåtña", continent: "Oceania", lang: "Chamorro / English", hello: "Håfa Adai", lat: 13.4, lon: 144.7 },
+      { code: "gt", name: "Guatemala", capital: "Guatemala City", continent: "North America", lang: "Spanish", hello: "Hola", lat: 15.7, lon: -90.2 },
+      { code: "gg", name: "Guernsey", capital: "St. Peter Port", continent: "Europe", lang: "English", hello: "Hello", lat: 49.4, lon: -2.5 },
+      { code: "gn", name: "Guinea", capital: "Conakry", continent: "Africa", lang: "French", hello: "Bonjour", lat: 9.9, lon: -9.6 },
+      { code: "gw", name: "Guinea-Bissau", capital: "Bissau", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: 11.8, lon: -15.1 },
+      { code: "gy", name: "Guyana", capital: "Georgetown", continent: "South America", lang: "English", hello: "Hello", lat: 4.8, lon: -58.9 },
+      { code: "ht", name: "Haiti", capital: "Port-au-Prince", continent: "North America", lang: "Haitian Creole", hello: "Bonjou", lat: 18.9, lon: -72.2 },
+      { code: "hm", name: "Heard & McDonald Islands", capital: "Uninhabited", continent: "Antarctica", lang: "English", hello: "Hello", lat: -53.0, lon: 73.5 },
+      { code: "va", name: "Vatican City", capital: "Vatican City", continent: "Europe", lang: "Italian / Latin", hello: "Salve / Buongiorno", lat: 41.9, lon: 12.4 },
+      { code: "hn", name: "Honduras", capital: "Tegucigalpa", continent: "North America", lang: "Spanish", hello: "Hola", lat: 15.2, lon: -86.2 },
+      { code: "hk", name: "Hong Kong", capital: "Hong Kong", continent: "Asia", lang: "Cantonese / English", hello: "Néih hóu", lat: 22.3, lon: 114.1 },
+      { code: "hu", name: "Hungary", capital: "Budapest", continent: "Europe", lang: "Hungarian", hello: "Szia", lat: 47.1, lon: 19.5 },
+      { code: "is", name: "Iceland", capital: "Reykjavik", continent: "Europe", lang: "Icelandic", hello: "Halló", lat: 64.9, lon: -19.0 },
+      { code: "in", name: "India", capital: "New Delhi", continent: "Asia", lang: "Hindi / English", hello: "Namaste", lat: 20.5, lon: 78.9 },
+      { code: "id", name: "Indonesia", capital: "Jakarta", continent: "Asia", lang: "Indonesian", hello: "Halo", lat: -0.7, lon: 113.9 },
+      { code: "ir", name: "Iran", capital: "Tehran", continent: "Asia", lang: "Persian", hello: "Salam", lat: 32.4, lon: 53.6 },
+      { code: "iq", name: "Iraq", capital: "Baghdad", continent: "Asia", lang: "Arabic / Kurdish", hello: "Marhaba", lat: 33.2, lon: 43.6 },
+      { code: "ie", name: "Ireland", capital: "Dublin", continent: "Europe", lang: "Irish / English", hello: "Dia duit", lat: 53.4, lon: -8.2 },
+      { code: "im", name: "Isle of Man", capital: "Douglas", continent: "Europe", lang: "English / Manx", hello: "Moghrey mie", lat: 54.2, lon: -4.5 },
+      { code: "il", name: "Israel", capital: "Jerusalem", continent: "Asia", lang: "Hebrew", hello: "Shalom", lat: 31.0, lon: 34.8 },
+      { code: "it", name: "Italy", capital: "Rome", continent: "Europe", lang: "Italian", hello: "Ciao", lat: 41.8, lon: 12.5 },
+      { code: "jm", name: "Jamaica", capital: "Kingston", continent: "North America", lang: "English / Patois", hello: "Wah gwaan", lat: 18.1, lon: -77.2 },
+      { code: "jp", name: "Japan", capital: "Tokyo", continent: "Asia", lang: "Japanese", hello: "Konnichiwa", lat: 36.2, lon: 138.2 },
+      { code: "je", name: "Jersey", capital: "Saint Helier", continent: "Europe", lang: "English", hello: "Hello", lat: 49.2, lon: -2.1 },
+      { code: "jo", name: "Jordan", capital: "Amman", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 30.5, lon: 36.2 },
+      { code: "kz", name: "Kazakhstan", capital: "Astana", continent: "Asia", lang: "Kazakh / Russian", hello: "Sälem", lat: 48.0, lon: 66.9 },
+      { code: "ke", name: "Kenya", capital: "Nairobi", continent: "Africa", lang: "Swahili / English", hello: "Jambo / Habari", lat: -0.0, lon: 37.9 },
+      { code: "ki", name: "Kiribati", capital: "Tarawa", continent: "Oceania", lang: "Gilbertese", hello: "Mauri", lat: -3.3, lon: -168.7 },
+      { code: "kp", name: "North Korea", capital: "Pyongyang", continent: "Asia", lang: "Korean", hello: "Annyeonghaseyo", lat: 40.3, lon: 127.5 },
+      { code: "kr", name: "South Korea", capital: "Seoul", continent: "Asia", lang: "Korean", hello: "Annyeonghaseyo", lat: 35.9, lon: 127.7 },
+      { code: "xk", name: "Kosovo", capital: "Pristina", continent: "Europe", lang: "Albanian", hello: "Përshëndetje", lat: 42.6, lon: 20.9 },
+      { code: "kw", name: "Kuwait", capital: "Kuwait City", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 29.3, lon: 47.4 },
+      { code: "kg", name: "Kyrgyzstan", capital: "Bishkek", continent: "Asia", lang: "Kyrgyz", hello: "Salam", lat: 41.2, lon: 74.7 },
+      { code: "la", name: "Laos", capital: "Vientiane", continent: "Asia", lang: "Lao", hello: "Sabaidee", lat: 19.8, lon: 102.4 },
+      { code: "lv", name: "Latvia", capital: "Riga", continent: "Europe", lang: "Latvian", hello: "Sveiki", lat: 56.8, lon: 24.6 },
+      { code: "lb", name: "Lebanon", capital: "Beirut", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 33.8, lon: 35.8 },
+      { code: "ls", name: "Lesotho", capital: "Maseru", continent: "Africa", lang: "Sesotho", hello: "Khotso", lat: -29.6, lon: 28.2 },
+      { code: "lr", name: "Liberia", capital: "Monrovia", continent: "Africa", lang: "English", hello: "Hello", lat: 6.4, lon: -9.4 },
+      { code: "ly", name: "Libya", capital: "Tripoli", continent: "Africa", lang: "Arabic", hello: "Marhaba", lat: 26.3, lon: 17.2 },
+      { code: "li", name: "Liechtenstein", capital: "Vaduz", continent: "Europe", lang: "German", hello: "Hoi / Hallo", lat: 47.1, lon: 9.5 },
+      { code: "lt", name: "Lithuania", capital: "Vilnius", continent: "Europe", lang: "Lithuanian", hello: "Labas", lat: 55.1, lon: 23.8 },
+      { code: "lu", name: "Luxembourg", capital: "Luxembourg", continent: "Europe", lang: "Luxembourgish", hello: "Moien", lat: 49.8, lon: 6.1 },
+      { code: "mo", name: "Macao", capital: "Macao", continent: "Asia", lang: "Cantonese / Portuguese", hello: "Néih hóu", lat: 22.1, lon: 113.5 },
+      { code: "mg", name: "Madagascar", capital: "Antananarivo", continent: "Africa", lang: "Malagasy", hello: "Salama", lat: -18.7, lon: 46.8 },
+      { code: "mw", name: "Malawi", capital: "Lilongwe", continent: "Africa", lang: "Chichewa / English", hello: "Moni", lat: -13.2, lon: 34.3 },
+      { code: "my", name: "Malaysia", capital: "Kuala Lumpur", continent: "Asia", lang: "Malay", hello: "Apa khabar", lat: 4.2, lon: 101.9 },
+      { code: "mv", name: "Maldives", capital: "Malé", continent: "Asia", lang: "Dhivehi", hello: "Assalaamu Alaikum", lat: 3.2, lon: 73.2 },
+      { code: "ml", name: "Mali", capital: "Bamako", continent: "Africa", lang: "French / Bambara", hello: "I ni ce", lat: 17.5, lon: -3.9 },
+      { code: "mt", name: "Malta", capital: "Valletta", continent: "Europe", lang: "Maltese / English", hello: "Bonġu", lat: 35.9, lon: 14.3 },
+      { code: "mh", name: "Marshall Islands", capital: "Majuro", continent: "Oceania", lang: "Marshallese", hello: "Iokwe", lat: 7.1, lon: 171.1 },
+      { code: "mq", name: "Martinique", capital: "Fort-de-France", continent: "North America", lang: "French", hello: "Bonjour", lat: 14.6, lon: -61.0 },
+      { code: "mr", name: "Mauritania", capital: "Nouakchott", continent: "Africa", lang: "Arabic", hello: "Marhaba", lat: 21.0, lon: -10.9 },
+      { code: "mu", name: "Mauritius", capital: "Port Louis", continent: "Africa", lang: "English / Creole", hello: "Bonzour", lat: -20.3, lon: 57.5 },
+      { code: "yt", name: "Mayotte", capital: "Mamoudzou", continent: "Africa", lang: "French", hello: "Bonjour", lat: -12.8, lon: 45.1 },
+      { code: "mx", name: "Mexico", capital: "Mexico City", continent: "North America", lang: "Spanish", hello: "Hola", lat: 23.6, lon: -102.5 },
+      { code: "fm", name: "Micronesia", capital: "Palikir", continent: "Oceania", lang: "English", hello: "Kaselehlie", lat: 7.4, lon: 150.5 },
+      { code: "md", name: "Moldova", capital: "Chișinău", continent: "Europe", lang: "Romanian", hello: "Salut", lat: 47.4, lon: 28.3 },
+      { code: "mc", name: "Monaco", capital: "Monaco", continent: "Europe", lang: "French", hello: "Bonjour", lat: 43.7, lon: 7.4 },
+      { code: "mn", name: "Mongolia", capital: "Ulaanbaatar", continent: "Asia", lang: "Mongolian", hello: "Sain bainuu", lat: 46.8, lon: 103.8 },
+      { code: "me", name: "Montenegro", capital: "Podgorica", continent: "Europe", lang: "Montenegrin", hello: "Zdravo", lat: 42.7, lon: 19.3 },
+      { code: "ms", name: "Montserrat", capital: "Plymouth", continent: "North America", lang: "English", hello: "Hello", lat: 16.7, lon: -62.1 },
+      { code: "ma", name: "Morocco", capital: "Rabat", continent: "Africa", lang: "Arabic / Berber", hello: "Salam", lat: 31.7, lon: -7.0 },
+      { code: "mz", name: "Mozambique", capital: "Maputo", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: -18.6, lon: 35.5 },
+      { code: "mm", name: "Myanmar", capital: "Naypyidaw", continent: "Asia", lang: "Burmese", hello: "Mingalaba", lat: 21.9, lon: 95.9 },
+      { code: "na", name: "Namibia", capital: "Windhoek", continent: "Africa", lang: "English", hello: "Hello", lat: -22.9, lon: 18.4 },
+      { code: "nr", name: "Nauru", capital: "Yaren", continent: "Oceania", lang: "Nauruan / English", hello: "Ekamawir omo", lat: -0.5, lon: 166.9 },
+      { code: "np", name: "Nepal", capital: "Kathmandu", continent: "Asia", lang: "Nepali", hello: "Namaste", lat: 28.3, lon: 84.1 },
+      { code: "nl", name: "Netherlands", capital: "Amsterdam", continent: "Europe", lang: "Dutch", hello: "Hallo", lat: 52.1, lon: 5.2 },
+      { code: "nc", name: "New Caledonia", capital: "Nouméa", continent: "Oceania", lang: "French", hello: "Bonjour", lat: -20.9, lon: 165.6 },
+      { code: "nz", name: "New Zealand", capital: "Wellington", continent: "Oceania", lang: "English / Māori", hello: "Kia ora", lat: -40.9, lon: 174.8 },
+      { code: "ni", name: "Nicaragua", capital: "Managua", continent: "North America", lang: "Spanish", hello: "Hola", lat: 12.8, lon: -85.2 },
+      { code: "ne", name: "Niger", capital: "Niamey", continent: "Africa", lang: "French", hello: "Bonjour", lat: 17.6, lon: 8.0 },
+      { code: "ng", name: "Nigeria", capital: "Abuja", continent: "Africa", lang: "English / Hausa", hello: "Hello / Sannu", lat: 9.0, lon: 8.6 },
+      { code: "nu", name: "Niue", capital: "Alofi", continent: "Oceania", lang: "Niuean / English", hello: "Fakalofa lahi atu", lat: -19.0, lon: -169.8 },
+      { code: "nf", name: "Norfolk Island", capital: "Kingston", continent: "Oceania", lang: "English / Norfuk", hello: "Watawieh", lat: -29.0, lon: 167.9 },
+      { code: "mk", name: "North Macedonia", capital: "Skopje", continent: "Europe", lang: "Macedonian", hello: "Zdravo", lat: 41.6, lon: 21.7 },
+      { code: "mp", name: "Northern Mariana Islands", capital: "Saipan", continent: "Oceania", lang: "English / Chamorro", hello: "Håfa Adai", lat: 15.0, lon: 145.6 },
+      { code: "no", name: "Norway", capital: "Oslo", continent: "Europe", lang: "Norwegian", hello: "Hei", lat: 60.4, lon: 8.4 },
+      { code: "om", name: "Oman", capital: "Muscat", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 21.4, lon: 55.9 },
+      { code: "pk", name: "Pakistan", capital: "Islamabad", continent: "Asia", lang: "Urdu / English", hello: "Assalam-o-Alaikum", lat: 30.3, lon: 69.3 },
+      { code: "pw", name: "Palau", capital: "Ngerulmud", continent: "Oceania", lang: "Palauan / English", hello: "Alii", lat: 7.5, lon: 134.5 },
+      { code: "ps", name: "Palestine", capital: "Ramallah", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 31.9, lon: 35.2 },
+      { code: "pa", name: "Panama", capital: "Panama City", continent: "North America", lang: "Spanish", hello: "Hola", lat: 8.5, lon: -80.7 },
+      { code: "pg", name: "Papua New Guinea", capital: "Port Moresby", continent: "Oceania", lang: "Tok Pisin / English", hello: "Gude", lat: -6.3, lon: 143.9 },
+      { code: "py", name: "Paraguay", capital: "Asunción", continent: "South America", lang: "Spanish / Guaraní", hello: "Hola / Mba'éichapa", lat: -23.4, lon: -58.4 },
+      { code: "pe", name: "Peru", capital: "Lima", continent: "South America", lang: "Spanish", hello: "Hola", lat: -9.1, lon: -75.0 },
+      { code: "ph", name: "Philippines", capital: "Manila", continent: "Asia", lang: "Filipino / English", hello: "Kumusta", lat: 12.8, lon: 121.7 },
+      { code: "pn", name: "Pitcairn Islands", capital: "Adamstown", continent: "Oceania", lang: "English / Pitkern", hello: "Bout ya", lat: -24.7, lon: -127.4 },
+      { code: "pl", name: "Poland", capital: "Warsaw", continent: "Europe", lang: "Polish", hello: "Cześć", lat: 51.9, lon: 19.1 },
+      { code: "pt", name: "Portugal", capital: "Lisbon", continent: "Europe", lang: "Portuguese", hello: "Olá", lat: 39.3, lon: -8.2 },
+      { code: "pr", name: "Puerto Rico", capital: "San Juan", continent: "North America", lang: "Spanish / English", hello: "Hola", lat: 18.2, lon: -66.5 },
+      { code: "qa", name: "Qatar", capital: "Doha", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 25.3, lon: 51.1 },
+      { code: "re", name: "Réunion", capital: "Saint-Denis", continent: "Africa", lang: "French", hello: "Bonjour", lat: -21.1, lon: 55.5 },
+      { code: "ro", name: "Romania", capital: "Bucharest", continent: "Europe", lang: "Romanian", hello: "Salut / Bună", lat: 45.9, lon: 24.9 },
+      { code: "ru", name: "Russia", capital: "Moscow", continent: "Europe", lang: "Russian", hello: "Privet", lat: 61.5, lon: 105.3 },
+      { code: "rw", name: "Rwanda", capital: "Kigali", continent: "Africa", lang: "Kinyarwanda", hello: "Muraho", lat: -1.9, lon: 29.8 },
+      { code: "bl", name: "Saint Barthélemy", capital: "Gustavia", continent: "North America", lang: "French", hello: "Bonjour", lat: 17.9, lon: -62.8 },
+      { code: "sh", name: "Saint Helena", capital: "Jamestown", continent: "Africa", lang: "English", hello: "Hello", lat: -15.9, lon: -5.7 },
+      { code: "kn", name: "Saint Kitts and Nevis", capital: "Basseterre", continent: "North America", lang: "English", hello: "Hello", lat: 17.3, lon: -62.7 },
+      { code: "lc", name: "Saint Lucia", capital: "Castries", continent: "North America", lang: "English", hello: "Hello", lat: 13.9, lon: -60.9 },
+      { code: "mf", name: "Saint Martin", capital: "Marigot", continent: "North America", lang: "French", hello: "Bonjour", lat: 18.0, lon: -63.0 },
+      { code: "pm", name: "Saint Pierre and Miquelon", capital: "Saint-Pierre", continent: "North America", lang: "French", hello: "Bonjour", lat: 46.8, lon: -56.3 },
+      { code: "vc", name: "Saint Vincent & Grenadines", capital: "Kingstown", continent: "North America", lang: "English", hello: "Hello", lat: 12.9, lon: -61.2 },
+      { code: "ws", name: "Samoa", capital: "Apia", continent: "Oceania", lang: "Samoan / English", hello: "Talofa", lat: -13.7, lon: -172.1 },
+      { code: "sm", name: "San Marino", capital: "San Marino", continent: "Europe", lang: "Italian", hello: "Ciao", lat: 43.9, lon: 12.4 },
+      { code: "st", name: "São Tomé and Príncipe", capital: "São Tomé", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: 0.1, lon: 6.6 },
+      { code: "sa", name: "Saudi Arabia", capital: "Riyadh", continent: "Asia", lang: "Arabic", hello: "As-salamu alaykum", lat: 23.8, lon: 45.0 },
+      { code: "sn", name: "Senegal", capital: "Dakar", continent: "Africa", lang: "French / Wolof", hello: "Salaam aleekum", lat: 14.4, lon: -14.4 },
+      { code: "rs", name: "Serbia", capital: "Belgrade", continent: "Europe", lang: "Serbian", hello: "Zdravo", lat: 44.0, lon: 21.0 },
+      { code: "sc", name: "Seychelles", capital: "Victoria", continent: "Africa", lang: "Seychellois Creole", hello: "Bonzour", lat: -4.6, lon: 55.4 },
+      { code: "sl", name: "Sierra Leone", capital: "Freetown", continent: "Africa", lang: "English / Krio", hello: "Kushe", lat: 8.4, lon: -11.7 },
+      { code: "sg", name: "Singapore", capital: "Singapore", continent: "Asia", lang: "English / Malay / Mandarin", hello: "Hello / Ni hao", lat: 1.3, lon: 103.8 },
+      { code: "sx", name: "Sint Maarten", capital: "Philipsburg", continent: "North America", lang: "Dutch / English", hello: "Hello / Hallo", lat: 18.0, lon: -63.0 },
+      { code: "sk", name: "Slovakia", capital: "Bratislava", continent: "Europe", lang: "Slovak", hello: "Ahoj", lat: 48.6, lon: 19.6 },
+      { code: "si", name: "Slovenia", capital: "Ljubljana", continent: "Europe", lang: "Slovene", hello: "Živjo", lat: 46.1, lon: 14.9 },
+      { code: "sb", name: "Solomon Islands", capital: "Honiara", continent: "Oceania", lang: "English / Pijin", hello: "Halo", lat: -9.6, lon: 160.1 },
+      { code: "so", name: "Somalia", capital: "Mogadishu", continent: "Africa", lang: "Somali / Arabic", hello: "Salaam alaykum", lat: 5.1, lon: 46.1 },
+      { code: "za", name: "South Africa", capital: "Pretoria", continent: "Africa", lang: "Zulu / English", hello: "Sawubona / Hello", lat: -30.5, lon: 22.9 },
+      { code: "gs", name: "South Georgia & Sandwich Is.", capital: "King Edward Point", continent: "Antarctica", lang: "English", hello: "Hello", lat: -54.4, lon: -36.5 },
+      { code: "ss", name: "South Sudan", capital: "Juba", continent: "Africa", lang: "English", hello: "Hello", lat: 6.8, lon: 31.3 },
+      { code: "es", name: "Spain", capital: "Madrid", continent: "Europe", lang: "Spanish", hello: "Hola", lat: 40.4, lon: -3.7 },
+      { code: "lk", name: "Sri Lanka", capital: "Sri Jayawardenepura Kotte", continent: "Asia", lang: "Sinhala / Tamil", hello: "Ayubowan", lat: 7.8, lon: 80.7 },
+      { code: "sd", name: "Sudan", capital: "Khartoum", continent: "Africa", lang: "Arabic", hello: "Marhaba", lat: 12.8, lon: 30.2 },
+      { code: "sr", name: "Suriname", capital: "Paramaribo", continent: "South America", lang: "Dutch", hello: "Hallo", lat: 3.9, lon: -56.0 },
+      { code: "sj", name: "Svalbard and Jan Mayen", capital: "Longyearbyen", continent: "Europe", lang: "Norwegian", hello: "Hei", lat: 77.5, lon: 23.6 },
+      { code: "se", name: "Sweden", capital: "Stockholm", continent: "Europe", lang: "Swedish", hello: "Hej", lat: 60.1, lon: 18.6 },
+      { code: "ch", name: "Switzerland", capital: "Bern", continent: "Europe", lang: "German / French / Italian", hello: "Grüezi / Bonjour", lat: 46.8, lon: 8.2 },
+      { code: "sy", name: "Syria", capital: "Damascus", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 34.8, lon: 38.9 },
+      { code: "tw", name: "Taiwan", capital: "Taipei", continent: "Asia", lang: "Mandarin Chinese", hello: "Nǐ hǎo", lat: 23.6, lon: 120.9 },
+      { code: "tj", name: "Tajikistan", capital: "Dushanbe", continent: "Asia", lang: "Tajik", hello: "Salom", lat: 38.8, lon: 71.2 },
+      { code: "tz", name: "Tanzania", capital: "Dodoma", continent: "Africa", lang: "Swahili / English", hello: "Jambo", lat: -6.3, lon: 34.8 },
+      { code: "th", name: "Thailand", capital: "Bangkok", continent: "Asia", lang: "Thai", hello: "Sawasdee", lat: 15.8, lon: 100.9 },
+      { code: "tl", name: "Timor-Leste", capital: "Dili", continent: "Asia", lang: "Tetum / Portuguese", hello: "Bondia", lat: -8.8, lon: 125.7 },
+      { code: "tg", name: "Togo", capital: "Lomé", continent: "Africa", lang: "French", hello: "Bonjour", lat: 8.6, lon: 0.8 },
+      { code: "tk", name: "Tokelau", capital: "Fakaofo", continent: "Oceania", lang: "Tokelauan", hello: "Malo ni", lat: -9.2, lon: -171.8 },
+      { code: "to", name: "Tonga", capital: "Nukuʻalofa", continent: "Oceania", lang: "Tongan / English", hello: "Mālō e lelei", lat: -21.1, lon: -175.1 },
+      { code: "tt", name: "Trinidad and Tobago", capital: "Port of Spain", continent: "North America", lang: "English", hello: "Hello", lat: 10.6, lon: -61.2 },
+      { code: "tn", name: "Tunisia", capital: "Tunis", continent: "Africa", lang: "Arabic", hello: "Aslema", lat: 33.8, lon: 9.5 },
+      { code: "tr", name: "Turkey", capital: "Ankara", continent: "Asia", lang: "Turkish", hello: "Merhaba", lat: 38.9, lon: 35.2 },
+      { code: "tm", name: "Turkmenistan", capital: "Ashgabat", continent: "Asia", lang: "Turkmen", hello: "Salam", lat: 38.9, lon: 59.5 },
+      { code: "tc", name: "Turks and Caicos Islands", capital: "Cockburn Town", continent: "North America", lang: "English", hello: "Hello", lat: 21.6, lon: -71.7 },
+      { code: "tv", name: "Tuvalu", capital: "Funafuti", continent: "Oceania", lang: "Tuvaluan / English", hello: "Talofa", lat: -7.1, lon: 177.6 },
+      { code: "ug", name: "Uganda", capital: "Kampala", continent: "Africa", lang: "English / Swahili", hello: "Oli otya / Jambo", lat: 1.3, lon: 32.2 },
+      { code: "ua", name: "Ukraine", capital: "Kyiv", continent: "Europe", lang: "Ukrainian", hello: "Pryvit", lat: 48.3, lon: 31.1 },
+      { code: "ae", name: "United Arab Emirates", capital: "Abu Dhabi", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 23.4, lon: 53.8 },
+      { code: "gb", name: "United Kingdom", capital: "London", continent: "Europe", lang: "English", hello: "Hello", lat: 55.3, lon: -3.4 },
+      { code: "us", name: "United States", capital: "Washington, D.C.", continent: "North America", lang: "English", hello: "Hello", lat: 37.0, lon: -95.7 },
+      { code: "um", name: "U.S. Outlying Islands", capital: "Wake Island", continent: "Oceania", lang: "English", hello: "Hello", lat: 19.2, lon: 166.6 },
+      { code: "uy", name: "Uruguay", capital: "Montevideo", continent: "South America", lang: "Spanish", hello: "Hola", lat: -32.5, lon: -55.7 },
+      { code: "uz", name: "Uzbekistan", capital: "Tashkent", continent: "Asia", lang: "Uzbek", hello: "Salom", lat: 41.3, lon: 64.5 },
+      { code: "vu", name: "Vanuatu", capital: "Port Vila", continent: "Oceania", lang: "Bislama / English", hello: "Halo", lat: -15.3, lon: 166.9 },
+      { code: "ve", name: "Venezuela", capital: "Caracas", continent: "South America", lang: "Spanish", hello: "Hola", lat: 6.4, lon: -66.5 },
+      { code: "vn", name: "Vietnam", capital: "Hanoi", continent: "Asia", lang: "Vietnamese", hello: "Xin chào", lat: 14.0, lon: 108.2 },
+      { code: "vg", name: "British Virgin Islands", capital: "Road Town", continent: "North America", lang: "English", hello: "Hello", lat: 18.4, lon: -64.6 },
+      { code: "vi", name: "U.S. Virgin Islands", capital: "Charlotte Amalie", continent: "North America", lang: "English", hello: "Hello", lat: 18.3, lon: -64.8 },
+      { code: "wf", name: "Wallis and Futuna", capital: "Mata-Utu", continent: "Oceania", lang: "French / Wallisian", hello: "Malo le kataki", lat: -13.7, lon: -177.1 },
+      { code: "eh", name: "Western Sahara", capital: "Laayoune", continent: "Africa", lang: "Arabic", hello: "Salam", lat: 24.2, lon: -12.8 },
+      { code: "ye", name: "Yemen", capital: "Sana'a", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 15.5, lon: 48.5 },
+      { code: "zm", name: "Zambia", capital: "Lusaka", continent: "Africa", lang: "English", hello: "Muli bwanji", lat: -13.1, lon: 27.8 },
+      { code: "zw", name: "Zimbabwe", capital: "Harare", continent: "Africa", lang: "Shona / English", hello: "Mhoro", lat: -19.0, lon: 29.1 }
+    ];
 
-// =========================================================================
-// 2. COMPLETE 245 COUNTRIES & TERRITORIES DATASET
-// =========================================================================
-const COUNTRIES = [
-  { code: "af", name: "Afghanistan", capital: "Kabul", continent: "Asia", lang: "Pashto / Dari", hello: "Salam", lat: 33.9, lon: 67.7 },
-  { code: "ax", name: "Åland Islands", capital: "Mariehamn", continent: "Europe", lang: "Swedish", hello: "Hej", lat: 60.1, lon: 19.9 },
-  { code: "al", name: "Albania", capital: "Tirana", continent: "Europe", lang: "Albanian", hello: "Përshëndetje", lat: 41.1, lon: 20.1 },
-  { code: "dz", name: "Algeria", capital: "Algiers", continent: "Africa", lang: "Arabic", hello: "As-salamu alaykum", lat: 28.0, lon: 1.6 },
-  { code: "as", name: "American Samoa", capital: "Pago Pago", continent: "Oceania", lang: "Samoan / English", hello: "Talofa", lat: -14.2, lon: -170.7 },
-  { code: "ad", name: "Andorra", capital: "Andorra la Vella", continent: "Europe", lang: "Catalan", hello: "Hola", lat: 42.5, lon: 1.5 },
-  { code: "ao", name: "Angola", capital: "Luanda", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: -11.2, lon: 17.8 },
-  { code: "ai", name: "Anguilla", capital: "The Valley", continent: "North America", lang: "English", hello: "Hello", lat: 18.2, lon: -63.0 },
-  { code: "aq", name: "Antarctica", capital: "Research Stations", continent: "Antarctica", lang: "International", hello: "Hello Explorers", lat: -75.2, lon: 0.0 },
-  { code: "ag", name: "Antigua and Barbuda", capital: "Saint John's", continent: "North America", lang: "English", hello: "Hello", lat: 17.0, lon: -61.8 },
-  { code: "ar", name: "Argentina", capital: "Buenos Aires", continent: "South America", lang: "Spanish", hello: "Hola", lat: -38.4, lon: -63.6 },
-  { code: "am", name: "Armenia", capital: "Yerevan", continent: "Asia", lang: "Armenian", hello: "Barev", lat: 40.0, lon: 45.0 },
-  { code: "aw", name: "Aruba", capital: "Oranjestad", continent: "North America", lang: "Dutch / Papiamento", hello: "Bon dia", lat: 12.5, lon: -69.9 },
-  { code: "au", name: "Australia", capital: "Canberra", continent: "Oceania", lang: "English", hello: "G'day", lat: -25.2, lon: 133.7 },
-  { code: "at", name: "Austria", capital: "Vienna", continent: "Europe", lang: "German", hello: "Servus / Hallo", lat: 47.5, lon: 14.5 },
-  { code: "az", name: "Azerbaijan", capital: "Baku", continent: "Asia", lang: "Azerbaijani", hello: "Salam", lat: 40.1, lon: 47.5 },
-  { code: "bs", name: "Bahamas", capital: "Nassau", continent: "North America", lang: "English", hello: "Hello", lat: 25.0, lon: -77.3 },
-  { code: "bh", name: "Bahrain", capital: "Manama", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 26.0, lon: 50.5 },
-  { code: "bd", name: "Bangladesh", capital: "Dhaka", continent: "Asia", lang: "Bengali", hello: "Assalamu Alaikum", lat: 23.6, lon: 90.3 },
-  { code: "bb", name: "Barbados", capital: "Bridgetown", continent: "North America", lang: "English", hello: "Hello", lat: 13.1, lon: -59.5 },
-  { code: "by", name: "Belarus", capital: "Minsk", continent: "Europe", lang: "Belarusian / Russian", hello: "Pryvitannie", lat: 53.7, lon: 27.9 },
-  { code: "be", name: "Belgium", capital: "Brussels", continent: "Europe", lang: "Dutch / French", hello: "Hallo / Bonjour", lat: 50.5, lon: 4.4 },
-  { code: "bz", name: "Belize", capital: "Belmopan", continent: "North America", lang: "English", hello: "Hello", lat: 17.1, lon: -88.4 },
-  { code: "bj", name: "Benin", capital: "Porto-Novo", continent: "Africa", lang: "French", hello: "Bonjour", lat: 9.3, lon: 2.3 },
-  { code: "bm", name: "Bermuda", capital: "Hamilton", continent: "North America", lang: "English", hello: "Hello", lat: 32.3, lon: -64.7 },
-  { code: "bt", name: "Bhutan", capital: "Thimphu", continent: "Asia", lang: "Dzongkha", hello: "Kuzu zangpo la", lat: 27.5, lon: 90.4 },
-  { code: "bo", name: "Bolivia", capital: "Sucre", continent: "South America", lang: "Spanish", hello: "Hola", lat: -16.2, lon: -63.5 },
-  { code: "bq", name: "Bonaire, Sint Eustatius & Saba", capital: "Kralendijk", continent: "North America", lang: "Dutch / Papiamento", hello: "Bon bini", lat: 12.1, lon: -68.2 },
-  { code: "ba", name: "Bosnia and Herzegovina", capital: "Sarajevo", continent: "Europe", lang: "Bosnian", hello: "Zdravo", lat: 43.9, lon: 17.6 },
-  { code: "bw", name: "Botswana", capital: "Gaborone", continent: "Africa", lang: "Setswana / English", hello: "Dumela", lat: -22.3, lon: 24.6 },
-  { code: "bv", name: "Bouvet Island", capital: "Uninhabited", continent: "Antarctica", lang: "Norwegian", hello: "Hei", lat: -54.4, lon: 3.4 },
-  { code: "br", name: "Brazil", capital: "Brasília", continent: "South America", lang: "Portuguese", hello: "Olá / Oi", lat: -14.2, lon: -51.9 },
-  { code: "io", name: "British Indian Ocean Territory", capital: "Diego Garcia", continent: "Asia", lang: "English", hello: "Hello", lat: -6.3, lon: 71.8 },
-  { code: "bn", name: "Brunei", capital: "Bandar Seri Begawan", continent: "Asia", lang: "Malay", hello: "Selamat datang", lat: 4.5, lon: 114.7 },
-  { code: "bg", name: "Bulgaria", capital: "Sofia", continent: "Europe", lang: "Bulgarian", hello: "Zdraveyte", lat: 42.7, lon: 25.4 },
-  { code: "bf", name: "Burkina Faso", capital: "Ouagadougou", continent: "Africa", lang: "French", hello: "Bonjour", lat: 12.2, lon: -1.5 },
-  { code: "bi", name: "Burundi", capital: "Gitega", continent: "Africa", lang: "Kirundi / French", hello: "Amahoro", lat: -3.3, lon: 29.9 },
-  { code: "cv", name: "Cabo Verde", capital: "Praia", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: 16.0, lon: -24.0 },
-  { code: "kh", name: "Cambodia", capital: "Phnom Penh", continent: "Asia", lang: "Khmer", hello: "Sua sdei", lat: 12.5, lon: 104.9 },
-  { code: "cm", name: "Cameroon", capital: "Yaoundé", continent: "Africa", lang: "French / English", hello: "Bonjour / Hello", lat: 7.3, lon: 12.3 },
-  { code: "ca", name: "Canada", capital: "Ottawa", continent: "North America", lang: "English / French", hello: "Hello / Bonjour", lat: 56.1, lon: -106.3 },
-  { code: "ky", name: "Cayman Islands", capital: "George Town", continent: "North America", lang: "English", hello: "Hello", lat: 19.3, lon: -81.2 },
-  { code: "cf", name: "Central African Republic", capital: "Bangui", continent: "Africa", lang: "Sango / French", hello: "Bara ala", lat: 6.6, lon: 20.9 },
-  { code: "td", name: "Chad", capital: "N'Djamena", continent: "Africa", lang: "French / Arabic", hello: "Bonjour", lat: 15.4, lon: 18.7 },
-  { code: "cl", name: "Chile", capital: "Santiago", continent: "South America", lang: "Spanish", hello: "Hola", lat: -35.6, lon: -71.5 },
-  { code: "cn", name: "China", capital: "Beijing", continent: "Asia", lang: "Mandarin Chinese", hello: "Nǐ hǎo", lat: 35.8, lon: 104.1 },
-  { code: "cx", name: "Christmas Island", capital: "Flying Fish Cove", continent: "Asia", lang: "English", hello: "Hello", lat: -10.4, lon: 105.6 },
-  { code: "cc", name: "Cocos (Keeling) Islands", capital: "West Island", continent: "Asia", lang: "Malay / English", hello: "Selamat pagi", lat: -12.1, lon: 96.8 },
-  { code: "co", name: "Colombia", capital: "Bogotá", continent: "South America", lang: "Spanish", hello: "Hola", lat: 4.5, lon: -74.2 },
-  { code: "km", name: "Comoros", capital: "Moroni", continent: "Africa", lang: "Comorian / Arabic", hello: "Bariza", lat: -11.6, lon: 43.3 },
-  { code: "cg", name: "Congo", capital: "Brazzaville", continent: "Africa", lang: "French", hello: "Bonjour", lat: -0.2, lon: 15.8 },
-  { code: "cd", name: "Congo (DRC)", capital: "Kinshasa", continent: "Africa", lang: "French", hello: "Mbote / Bonjour", lat: -4.0, lon: 21.7 },
-  { code: "ck", name: "Cook Islands", capital: "Avarua", continent: "Oceania", lang: "Cook Islands Māori", hello: "Kia orana", lat: -21.2, lon: -159.7 },
-  { code: "cr", name: "Costa Rica", capital: "San José", continent: "North America", lang: "Spanish", hello: "Pura vida / Hola", lat: 9.7, lon: -83.7 },
-  { code: "ci", name: "Côte d'Ivoire", capital: "Yamoussoukro", continent: "Africa", lang: "French", hello: "Bonjour", lat: 7.5, lon: -5.5 },
-  { code: "hr", name: "Croatia", capital: "Zagreb", continent: "Europe", lang: "Croatian", hello: "Bok / Zdravo", lat: 45.1, lon: 15.2 },
-  { code: "cu", name: "Cuba", capital: "Havana", continent: "North America", lang: "Spanish", hello: "Hola", lat: 21.5, lon: -77.7 },
-  { code: "cw", name: "Curaçao", capital: "Willemstad", continent: "North America", lang: "Papiamento / Dutch", hello: "Bon dia", lat: 12.1, lon: -68.9 },
-  { code: "cy", name: "Cyprus", capital: "Nicosia", continent: "Europe", lang: "Greek / Turkish", hello: "Yia sou", lat: 35.1, lon: 33.4 },
-  { code: "cz", name: "Czechia", capital: "Prague", continent: "Europe", lang: "Czech", hello: "Ahoj", lat: 49.8, lon: 15.4 },
-  { code: "dk", name: "Denmark", capital: "Copenhagen", continent: "Europe", lang: "Danish", hello: "Hej", lat: 56.2, lon: 9.5 },
-  { code: "dj", name: "Djibouti", capital: "Djibouti", continent: "Africa", lang: "French / Arabic", hello: "Marhaba", lat: 11.8, lon: 42.5 },
-  { code: "dm", name: "Dominica", capital: "Roseau", continent: "North America", lang: "English", hello: "Hello", lat: 15.4, lon: -61.3 },
-  { code: "do", name: "Dominican Republic", capital: "Santo Domingo", continent: "North America", lang: "Spanish", hello: "Hola", lat: 18.7, lon: -70.1 },
-  { code: "ec", name: "Ecuador", capital: "Quito", continent: "South America", lang: "Spanish", hello: "Hola", lat: -1.8, lon: -78.1 },
-  { code: "eg", name: "Egypt", capital: "Cairo", continent: "Africa", lang: "Arabic", hello: "Ahlan", lat: 26.8, lon: 30.8 },
-  { code: "sv", name: "El Salvador", capital: "San Salvador", continent: "North America", lang: "Spanish", hello: "Hola", lat: 13.7, lon: -88.8 },
-  { code: "gq", name: "Equatorial Guinea", capital: "Malabo", continent: "Africa", lang: "Spanish / French", hello: "Hola", lat: 1.6, lon: 10.2 },
-  { code: "er", name: "Eritrea", capital: "Asmara", continent: "Africa", lang: "Tigrinya / Arabic", hello: "Selam", lat: 15.1, lon: 39.7 },
-  { code: "ee", name: "Estonia", capital: "Tallinn", continent: "Europe", lang: "Estonian", hello: "Tere", lat: 58.5, lon: 25.0 },
-  { code: "sz", name: "Eswatini", capital: "Mbabane", continent: "Africa", lang: "Swazi / English", hello: "Sawubona", lat: -26.5, lon: 31.4 },
-  { code: "et", name: "Ethiopia", capital: "Addis Ababa", continent: "Africa", lang: "Amharic", hello: "Selam", lat: 9.1, lon: 40.4 },
-  { code: "fk", name: "Falkland Islands", capital: "Stanley", continent: "South America", lang: "English", hello: "Hello", lat: -51.7, lon: -59.5 },
-  { code: "fo", name: "Faroe Islands", capital: "Tórshavn", continent: "Europe", lang: "Faroese", hello: "Halló", lat: 61.8, lon: -6.9 },
-  { code: "fj", name: "Fiji", capital: "Suva", continent: "Oceania", lang: "Fijian / English", hello: "Bula", lat: -17.7, lon: 178.0 },
-  { code: "fi", name: "Finland", capital: "Helsinki", continent: "Europe", lang: "Finnish", hello: "Moi / Hei", lat: 61.9, lon: 25.7 },
-  { code: "fr", name: "France", capital: "Paris", continent: "Europe", lang: "French", hello: "Bonjour", lat: 46.2, lon: 2.2 },
-  { code: "gf", name: "French Guiana", capital: "Cayenne", continent: "South America", lang: "French", hello: "Bonjour", lat: 3.9, lon: -53.1 },
-  { code: "pf", name: "French Polynesia", capital: "Papeete", continent: "Oceania", lang: "French / Tahitian", hello: "Ia ora na", lat: -17.6, lon: -149.4 },
-  { code: "tf", name: "French Southern Territories", capital: "Port-aux-Français", continent: "Antarctica", lang: "French", hello: "Bonjour", lat: -49.2, lon: 69.3 },
-  { code: "ga", name: "Gabon", capital: "Libreville", continent: "Africa", lang: "French", hello: "Bonjour", lat: -0.8, lon: 11.6 },
-  { code: "gm", name: "Gambia", capital: "Banjul", continent: "Africa", lang: "English", hello: "Hello", lat: 13.4, lon: -15.3 },
-  { code: "ge", name: "Georgia", capital: "Tbilisi", continent: "Asia", lang: "Georgian", hello: "Gamarjoba", lat: 42.3, lon: 43.3 },
-  { code: "de", name: "Germany", capital: "Berlin", continent: "Europe", lang: "German", hello: "Hallo", lat: 51.1, lon: 10.4 },
-  { code: "gh", name: "Ghana", capital: "Accra", continent: "Africa", lang: "English", hello: "Akwaaba", lat: 7.9, lon: -1.0 },
-  { code: "gi", name: "Gibraltar", capital: "Gibraltar", continent: "Europe", lang: "English", hello: "Hello", lat: 36.1, lon: -5.3 },
-  { code: "gr", name: "Greece", capital: "Athens", continent: "Europe", lang: "Greek", hello: "Yia sou", lat: 39.0, lon: 21.8 },
-  { code: "gl", name: "Greenland", capital: "Nuuk", continent: "North America", lang: "Greenlandic", hello: "Aluu", lat: 71.7, lon: -42.6 },
-  { code: "gd", name: "Grenada", capital: "St. George's", continent: "North America", lang: "English", hello: "Hello", lat: 12.1, lon: -61.6 },
-  { code: "gp", name: "Guadeloupe", capital: "Basse-Terre", continent: "North America", lang: "French", hello: "Bonjour", lat: 16.2, lon: -61.5 },
-  { code: "gu", name: "Guam", capital: "Hagåtña", continent: "Oceania", lang: "Chamorro / English", hello: "Håfa Adai", lat: 13.4, lon: 144.7 },
-  { code: "gt", name: "Guatemala", capital: "Guatemala City", continent: "North America", lang: "Spanish", hello: "Hola", lat: 15.7, lon: -90.2 },
-  { code: "gg", name: "Guernsey", capital: "St. Peter Port", continent: "Europe", lang: "English", hello: "Hello", lat: 49.4, lon: -2.5 },
-  { code: "gn", name: "Guinea", capital: "Conakry", continent: "Africa", lang: "French", hello: "Bonjour", lat: 9.9, lon: -9.6 },
-  { code: "gw", name: "Guinea-Bissau", capital: "Bissau", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: 11.8, lon: -15.1 },
-  { code: "gy", name: "Guyana", capital: "Georgetown", continent: "South America", lang: "English", hello: "Hello", lat: 4.8, lon: -58.9 },
-  { code: "ht", name: "Haiti", capital: "Port-au-Prince", continent: "North America", lang: "Haitian Creole", hello: "Bonjou", lat: 18.9, lon: -72.2 },
-  { code: "hm", name: "Heard & McDonald Islands", capital: "Uninhabited", continent: "Antarctica", lang: "English", hello: "Hello", lat: -53.0, lon: 73.5 },
-  { code: "va", name: "Vatican City", capital: "Vatican City", continent: "Europe", lang: "Italian / Latin", hello: "Salve / Buongiorno", lat: 41.9, lon: 12.4 },
-  { code: "hn", name: "Honduras", capital: "Tegucigalpa", continent: "North America", lang: "Spanish", hello: "Hola", lat: 15.2, lon: -86.2 },
-  { code: "hk", name: "Hong Kong", capital: "Hong Kong", continent: "Asia", lang: "Cantonese / English", hello: "Néih hóu", lat: 22.3, lon: 114.1 },
-  { code: "hu", name: "Hungary", capital: "Budapest", continent: "Europe", lang: "Hungarian", hello: "Szia", lat: 47.1, lon: 19.5 },
-  { code: "is", name: "Iceland", capital: "Reykjavik", continent: "Europe", lang: "Icelandic", hello: "Halló", lat: 64.9, lon: -19.0 },
-  { code: "in", name: "India", capital: "New Delhi", continent: "Asia", lang: "Hindi / English", hello: "Namaste", lat: 20.5, lon: 78.9 },
-  { code: "id", name: "Indonesia", capital: "Jakarta", continent: "Asia", lang: "Indonesian", hello: "Halo", lat: -0.7, lon: 113.9 },
-  { code: "ir", name: "Iran", capital: "Tehran", continent: "Asia", lang: "Persian", hello: "Salam", lat: 32.4, lon: 53.6 },
-  { code: "iq", name: "Iraq", capital: "Baghdad", continent: "Asia", lang: "Arabic / Kurdish", hello: "Marhaba", lat: 33.2, lon: 43.6 },
-  { code: "ie", name: "Ireland", capital: "Dublin", continent: "Europe", lang: "Irish / English", hello: "Dia duit", lat: 53.4, lon: -8.2 },
-  { code: "im", name: "Isle of Man", capital: "Douglas", continent: "Europe", lang: "English / Manx", hello: "Moghrey mie", lat: 54.2, lon: -4.5 },
-  { code: "il", name: "Israel", capital: "Jerusalem", continent: "Asia", lang: "Hebrew", hello: "Shalom", lat: 31.0, lon: 34.8 },
-  { code: "it", name: "Italy", capital: "Rome", continent: "Europe", lang: "Italian", hello: "Ciao", lat: 41.8, lon: 12.5 },
-  { code: "jm", name: "Jamaica", capital: "Kingston", continent: "North America", lang: "English / Patois", hello: "Wah gwaan", lat: 18.1, lon: -77.2 },
-  { code: "jp", name: "Japan", capital: "Tokyo", continent: "Asia", lang: "Japanese", hello: "Konnichiwa", lat: 36.2, lon: 138.2 },
-  { code: "je", name: "Jersey", capital: "Saint Helier", continent: "Europe", lang: "English", hello: "Hello", lat: 49.2, lon: -2.1 },
-  { code: "jo", name: "Jordan", capital: "Amman", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 30.5, lon: 36.2 },
-  { code: "kz", name: "Kazakhstan", capital: "Astana", continent: "Asia", lang: "Kazakh / Russian", hello: "Sälem", lat: 48.0, lon: 66.9 },
-  { code: "ke", name: "Kenya", capital: "Nairobi", continent: "Africa", lang: "Swahili / English", hello: "Jambo / Habari", lat: -0.0, lon: 37.9 },
-  { code: "ki", name: "Kiribati", capital: "Tarawa", continent: "Oceania", lang: "Gilbertese", hello: "Mauri", lat: -3.3, lon: -168.7 },
-  { code: "kp", name: "North Korea", capital: "Pyongyang", continent: "Asia", lang: "Korean", hello: "Annyeonghaseyo", lat: 40.3, lon: 127.5 },
-  { code: "kr", name: "South Korea", capital: "Seoul", continent: "Asia", lang: "Korean", hello: "Annyeonghaseyo", lat: 35.9, lon: 127.7 },
-  { code: "xk", name: "Kosovo", capital: "Pristina", continent: "Europe", lang: "Albanian", hello: "Përshëndetje", lat: 42.6, lon: 20.9 },
-  { code: "kw", name: "Kuwait", capital: "Kuwait City", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 29.3, lon: 47.4 },
-  { code: "kg", name: "Kyrgyzstan", capital: "Bishkek", continent: "Asia", lang: "Kyrgyz", hello: "Salam", lat: 41.2, lon: 74.7 },
-  { code: "la", name: "Laos", capital: "Vientiane", continent: "Asia", lang: "Lao", hello: "Sabaidee", lat: 19.8, lon: 102.4 },
-  { code: "lv", name: "Latvia", capital: "Riga", continent: "Europe", lang: "Latvian", hello: "Sveiki", lat: 56.8, lon: 24.6 },
-  { code: "lb", name: "Lebanon", capital: "Beirut", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 33.8, lon: 35.8 },
-  { code: "ls", name: "Lesotho", capital: "Maseru", continent: "Africa", lang: "Sesotho", hello: "Khotso", lat: -29.6, lon: 28.2 },
-  { code: "lr", name: "Liberia", capital: "Monrovia", continent: "Africa", lang: "English", hello: "Hello", lat: 6.4, lon: -9.4 },
-  { code: "ly", name: "Libya", capital: "Tripoli", continent: "Africa", lang: "Arabic", hello: "Marhaba", lat: 26.3, lon: 17.2 },
-  { code: "li", name: "Liechtenstein", capital: "Vaduz", continent: "Europe", lang: "German", hello: "Hoi / Hallo", lat: 47.1, lon: 9.5 },
-  { code: "lt", name: "Lithuania", capital: "Vilnius", continent: "Europe", lang: "Lithuanian", hello: "Labas", lat: 55.1, lon: 23.8 },
-  { code: "lu", name: "Luxembourg", capital: "Luxembourg", continent: "Europe", lang: "Luxembourgish", hello: "Moien", lat: 49.8, lon: 6.1 },
-  { code: "mo", name: "Macao", capital: "Macao", continent: "Asia", lang: "Cantonese / Portuguese", hello: "Néih hóu", lat: 22.1, lon: 113.5 },
-  { code: "mg", name: "Madagascar", capital: "Antananarivo", continent: "Africa", lang: "Malagasy", hello: "Salama", lat: -18.7, lon: 46.8 },
-  { code: "mw", name: "Malawi", capital: "Lilongwe", continent: "Africa", lang: "Chichewa / English", hello: "Moni", lat: -13.2, lon: 34.3 },
-  { code: "my", name: "Malaysia", capital: "Kuala Lumpur", continent: "Asia", lang: "Malay", hello: "Apa khabar", lat: 4.2, lon: 101.9 },
-  { code: "mv", name: "Maldives", capital: "Malé", continent: "Asia", lang: "Dhivehi", hello: "Assalaamu Alaikum", lat: 3.2, lon: 73.2 },
-  { code: "ml", name: "Mali", capital: "Bamako", continent: "Africa", lang: "French / Bambara", hello: "I ni ce", lat: 17.5, lon: -3.9 },
-  { code: "mt", name: "Malta", capital: "Valletta", continent: "Europe", lang: "Maltese / English", hello: "Bonġu", lat: 35.9, lon: 14.3 },
-  { code: "mh", name: "Marshall Islands", capital: "Majuro", continent: "Oceania", lang: "Marshallese", hello: "Iokwe", lat: 7.1, lon: 171.1 },
-  { code: "mq", name: "Martinique", capital: "Fort-de-France", continent: "North America", lang: "French", hello: "Bonjour", lat: 14.6, lon: -61.0 },
-  { code: "mr", name: "Mauritania", capital: "Nouakchott", continent: "Africa", lang: "Arabic", hello: "Marhaba", lat: 21.0, lon: -10.9 },
-  { code: "mu", name: "Mauritius", capital: "Port Louis", continent: "Africa", lang: "English / Creole", hello: "Bonzour", lat: -20.3, lon: 57.5 },
-  { code: "yt", name: "Mayotte", capital: "Mamoudzou", continent: "Africa", lang: "French", hello: "Bonjour", lat: -12.8, lon: 45.1 },
-  { code: "mx", name: "Mexico", capital: "Mexico City", continent: "North America", lang: "Spanish", hello: "Hola", lat: 23.6, lon: -102.5 },
-  { code: "fm", name: "Micronesia", capital: "Palikir", continent: "Oceania", lang: "English", hello: "Kaselehlie", lat: 7.4, lon: 150.5 },
-  { code: "md", name: "Moldova", capital: "Chișinău", continent: "Europe", lang: "Romanian", hello: "Salut", lat: 47.4, lon: 28.3 },
-  { code: "mc", name: "Monaco", capital: "Monaco", continent: "Europe", lang: "French", hello: "Bonjour", lat: 43.7, lon: 7.4 },
-  { code: "mn", name: "Mongolia", capital: "Ulaanbaatar", continent: "Asia", lang: "Mongolian", hello: "Sain bainuu", lat: 46.8, lon: 103.8 },
-  { code: "me", name: "Montenegro", capital: "Podgorica", continent: "Europe", lang: "Montenegrin", hello: "Zdravo", lat: 42.7, lon: 19.3 },
-  { code: "ms", name: "Montserrat", capital: "Plymouth", continent: "North America", lang: "English", hello: "Hello", lat: 16.7, lon: -62.1 },
-  { code: "ma", name: "Morocco", capital: "Rabat", continent: "Africa", lang: "Arabic / Berber", hello: "Salam", lat: 31.7, lon: -7.0 },
-  { code: "mz", name: "Mozambique", capital: "Maputo", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: -18.6, lon: 35.5 },
-  { code: "mm", name: "Myanmar", capital: "Naypyidaw", continent: "Asia", lang: "Burmese", hello: "Mingalaba", lat: 21.9, lon: 95.9 },
-  { code: "na", name: "Namibia", capital: "Windhoek", continent: "Africa", lang: "English", hello: "Hello", lat: -22.9, lon: 18.4 },
-  { code: "nr", name: "Nauru", capital: "Yaren", continent: "Oceania", lang: "Nauruan / English", hello: "Ekamawir omo", lat: -0.5, lon: 166.9 },
-  { code: "np", name: "Nepal", capital: "Kathmandu", continent: "Asia", lang: "Nepali", hello: "Namaste", lat: 28.3, lon: 84.1 },
-  { code: "nl", name: "Netherlands", capital: "Amsterdam", continent: "Europe", lang: "Dutch", hello: "Hallo", lat: 52.1, lon: 5.2 },
-  { code: "nc", name: "New Caledonia", capital: "Nouméa", continent: "Oceania", lang: "French", hello: "Bonjour", lat: -20.9, lon: 165.6 },
-  { code: "nz", name: "New Zealand", capital: "Wellington", continent: "Oceania", lang: "English / Māori", hello: "Kia ora", lat: -40.9, lon: 174.8 },
-  { code: "ni", name: "Nicaragua", capital: "Managua", continent: "North America", lang: "Spanish", hello: "Hola", lat: 12.8, lon: -85.2 },
-  { code: "ne", name: "Niger", capital: "Niamey", continent: "Africa", lang: "French", hello: "Bonjour", lat: 17.6, lon: 8.0 },
-  { code: "ng", name: "Nigeria", capital: "Abuja", continent: "Africa", lang: "English / Hausa", hello: "Hello / Sannu", lat: 9.0, lon: 8.6 },
-  { code: "nu", name: "Niue", capital: "Alofi", continent: "Oceania", lang: "Niuean / English", hello: "Fakalofa lahi atu", lat: -19.0, lon: -169.8 },
-  { code: "nf", name: "Norfolk Island", capital: "Kingston", continent: "Oceania", lang: "English / Norfuk", hello: "Watawieh", lat: -29.0, lon: 167.9 },
-  { code: "mk", name: "North Macedonia", capital: "Skopje", continent: "Europe", lang: "Macedonian", hello: "Zdravo", lat: 41.6, lon: 21.7 },
-  { code: "mp", name: "Northern Mariana Islands", capital: "Saipan", continent: "Oceania", lang: "English / Chamorro", hello: "Håfa Adai", lat: 15.0, lon: 145.6 },
-  { code: "no", name: "Norway", capital: "Oslo", continent: "Europe", lang: "Norwegian", hello: "Hei", lat: 60.4, lon: 8.4 },
-  { code: "om", name: "Oman", capital: "Muscat", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 21.4, lon: 55.9 },
-  { code: "pk", name: "Pakistan", capital: "Islamabad", continent: "Asia", lang: "Urdu / English", hello: "Assalam-o-Alaikum", lat: 30.3, lon: 69.3 },
-  { code: "pw", name: "Palau", capital: "Ngerulmud", continent: "Oceania", lang: "Palauan / English", hello: "Alii", lat: 7.5, lon: 134.5 },
-  { code: "ps", name: "Palestine", capital: "Ramallah", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 31.9, lon: 35.2 },
-  { code: "pa", name: "Panama", capital: "Panama City", continent: "North America", lang: "Spanish", hello: "Hola", lat: 8.5, lon: -80.7 },
-  { code: "pg", name: "Papua New Guinea", capital: "Port Moresby", continent: "Oceania", lang: "Tok Pisin / English", hello: "Gude", lat: -6.3, lon: 143.9 },
-  { code: "py", name: "Paraguay", capital: "Asunción", continent: "South America", lang: "Spanish / Guaraní", hello: "Hola / Mba'éichapa", lat: -23.4, lon: -58.4 },
-  { code: "pe", name: "Peru", capital: "Lima", continent: "South America", lang: "Spanish", hello: "Hola", lat: -9.1, lon: -75.0 },
-  { code: "ph", name: "Philippines", capital: "Manila", continent: "Asia", lang: "Filipino / English", hello: "Kumusta", lat: 12.8, lon: 121.7 },
-  { code: "pn", name: "Pitcairn Islands", capital: "Adamstown", continent: "Oceania", lang: "English / Pitkern", hello: "Bout ya", lat: -24.7, lon: -127.4 },
-  { code: "pl", name: "Poland", capital: "Warsaw", continent: "Europe", lang: "Polish", hello: "Cześć", lat: 51.9, lon: 19.1 },
-  { code: "pt", name: "Portugal", capital: "Lisbon", continent: "Europe", lang: "Portuguese", hello: "Olá", lat: 39.3, lon: -8.2 },
-  { code: "pr", name: "Puerto Rico", capital: "San Juan", continent: "North America", lang: "Spanish / English", hello: "Hola", lat: 18.2, lon: -66.5 },
-  { code: "qa", name: "Qatar", capital: "Doha", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 25.3, lon: 51.1 },
-  { code: "re", name: "Réunion", capital: "Saint-Denis", continent: "Africa", lang: "French", hello: "Bonjour", lat: -21.1, lon: 55.5 },
-  { code: "ro", name: "Romania", capital: "Bucharest", continent: "Europe", lang: "Romanian", hello: "Salut / Bună", lat: 45.9, lon: 24.9 },
-  { code: "ru", name: "Russia", capital: "Moscow", continent: "Europe", lang: "Russian", hello: "Privet", lat: 61.5, lon: 105.3 },
-  { code: "rw", name: "Rwanda", capital: "Kigali", continent: "Africa", lang: "Kinyarwanda", hello: "Muraho", lat: -1.9, lon: 29.8 },
-  { code: "bl", name: "Saint Barthélemy", capital: "Gustavia", continent: "North America", lang: "French", hello: "Bonjour", lat: 17.9, lon: -62.8 },
-  { code: "sh", name: "Saint Helena", capital: "Jamestown", continent: "Africa", lang: "English", hello: "Hello", lat: -15.9, lon: -5.7 },
-  { code: "kn", name: "Saint Kitts and Nevis", capital: "Basseterre", continent: "North America", lang: "English", hello: "Hello", lat: 17.3, lon: -62.7 },
-  { code: "lc", name: "Saint Lucia", capital: "Castries", continent: "North America", lang: "English", hello: "Hello", lat: 13.9, lon: -60.9 },
-  { code: "mf", name: "Saint Martin", capital: "Marigot", continent: "North America", lang: "French", hello: "Bonjour", lat: 18.0, lon: -63.0 },
-  { code: "pm", name: "Saint Pierre and Miquelon", capital: "Saint-Pierre", continent: "North America", lang: "French", hello: "Bonjour", lat: 46.8, lon: -56.3 },
-  { code: "vc", name: "Saint Vincent & Grenadines", capital: "Kingstown", continent: "North America", lang: "English", hello: "Hello", lat: 12.9, lon: -61.2 },
-  { code: "ws", name: "Samoa", capital: "Apia", continent: "Oceania", lang: "Samoan / English", hello: "Talofa", lat: -13.7, lon: -172.1 },
-  { code: "sm", name: "San Marino", capital: "San Marino", continent: "Europe", lang: "Italian", hello: "Ciao", lat: 43.9, lon: 12.4 },
-  { code: "st", name: "São Tomé and Príncipe", capital: "São Tomé", continent: "Africa", lang: "Portuguese", hello: "Olá", lat: 0.1, lon: 6.6 },
-  { code: "sa", name: "Saudi Arabia", capital: "Riyadh", continent: "Asia", lang: "Arabic", hello: "As-salamu alaykum", lat: 23.8, lon: 45.0 },
-  { code: "sn", name: "Senegal", capital: "Dakar", continent: "Africa", lang: "French / Wolof", hello: "Salaam aleekum", lat: 14.4, lon: -14.4 },
-  { code: "rs", name: "Serbia", capital: "Belgrade", continent: "Europe", lang: "Serbian", hello: "Zdravo", lat: 44.0, lon: 21.0 },
-  { code: "sc", name: "Seychelles", capital: "Victoria", continent: "Africa", lang: "Seychellois Creole", hello: "Bonzour", lat: -4.6, lon: 55.4 },
-  { code: "sl", name: "Sierra Leone", capital: "Freetown", continent: "Africa", lang: "English / Krio", hello: "Kushe", lat: 8.4, lon: -11.7 },
-  { code: "sg", name: "Singapore", capital: "Singapore", continent: "Asia", lang: "English / Malay / Mandarin", hello: "Hello / Ni hao", lat: 1.3, lon: 103.8 },
-  { code: "sx", name: "Sint Maarten", capital: "Philipsburg", continent: "North America", lang: "Dutch / English", hello: "Hello / Hallo", lat: 18.0, lon: -63.0 },
-  { code: "sk", name: "Slovakia", capital: "Bratislava", continent: "Europe", lang: "Slovak", hello: "Ahoj", lat: 48.6, lon: 19.6 },
-  { code: "si", name: "Slovenia", capital: "Ljubljana", continent: "Europe", lang: "Slovene", hello: "Živjo", lat: 46.1, lon: 14.9 },
-  { code: "sb", name: "Solomon Islands", capital: "Honiara", continent: "Oceania", lang: "English / Pijin", hello: "Halo", lat: -9.6, lon: 160.1 },
-  { code: "so", name: "Somalia", capital: "Mogadishu", continent: "Africa", lang: "Somali / Arabic", hello: "Salaam alaykum", lat: 5.1, lon: 46.1 },
-  { code: "za", name: "South Africa", capital: "Pretoria", continent: "Africa", lang: "Zulu / English", hello: "Sawubona / Hello", lat: -30.5, lon: 22.9 },
-  { code: "gs", name: "South Georgia & Sandwich Is.", capital: "King Edward Point", continent: "Antarctica", lang: "English", hello: "Hello", lat: -54.4, lon: -36.5 },
-  { code: "ss", name: "South Sudan", capital: "Juba", continent: "Africa", lang: "English", hello: "Hello", lat: 6.8, lon: 31.3 },
-  { code: "es", name: "Spain", capital: "Madrid", continent: "Europe", lang: "Spanish", hello: "Hola", lat: 40.4, lon: -3.7 },
-  { code: "lk", name: "Sri Lanka", capital: "Sri Jayawardenepura Kotte", continent: "Asia", lang: "Sinhala / Tamil", hello: "Ayubowan", lat: 7.8, lon: 80.7 },
-  { code: "sd", name: "Sudan", capital: "Khartoum", continent: "Africa", lang: "Arabic", hello: "Marhaba", lat: 12.8, lon: 30.2 },
-  { code: "sr", name: "Suriname", capital: "Paramaribo", continent: "South America", lang: "Dutch", hello: "Hallo", lat: 3.9, lon: -56.0 },
-  { code: "sj", name: "Svalbard and Jan Mayen", capital: "Longyearbyen", continent: "Europe", lang: "Norwegian", hello: "Hei", lat: 77.5, lon: 23.6 },
-  { code: "se", name: "Sweden", capital: "Stockholm", continent: "Europe", lang: "Swedish", hello: "Hej", lat: 60.1, lon: 18.6 },
-  { code: "ch", name: "Switzerland", capital: "Bern", continent: "Europe", lang: "German / French / Italian", hello: "Grüezi / Bonjour", lat: 46.8, lon: 8.2 },
-  { code: "sy", name: "Syria", capital: "Damascus", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 34.8, lon: 38.9 },
-  { code: "tw", name: "Taiwan", capital: "Taipei", continent: "Asia", lang: "Mandarin Chinese", hello: "Nǐ hǎo", lat: 23.6, lon: 120.9 },
-  { code: "tj", name: "Tajikistan", capital: "Dushanbe", continent: "Asia", lang: "Tajik", hello: "Salom", lat: 38.8, lon: 71.2 },
-  { code: "tz", name: "Tanzania", capital: "Dodoma", continent: "Africa", lang: "Swahili / English", hello: "Jambo", lat: -6.3, lon: 34.8 },
-  { code: "th", name: "Thailand", capital: "Bangkok", continent: "Asia", lang: "Thai", hello: "Sawasdee", lat: 15.8, lon: 100.9 },
-  { code: "tl", name: "Timor-Leste", capital: "Dili", continent: "Asia", lang: "Tetum / Portuguese", hello: "Bondia", lat: -8.8, lon: 125.7 },
-  { code: "tg", name: "Togo", capital: "Lomé", continent: "Africa", lang: "French", hello: "Bonjour", lat: 8.6, lon: 0.8 },
-  { code: "tk", name: "Tokelau", capital: "Fakaofo", continent: "Oceania", lang: "Tokelauan", hello: "Malo ni", lat: -9.2, lon: -171.8 },
-  { code: "to", name: "Tonga", capital: "Nukuʻalofa", continent: "Oceania", lang: "Tongan / English", hello: "Mālō e lelei", lat: -21.1, lon: -175.1 },
-  { code: "tt", name: "Trinidad and Tobago", capital: "Port of Spain", continent: "North America", lang: "English", hello: "Hello", lat: 10.6, lon: -61.2 },
-  { code: "tn", name: "Tunisia", capital: "Tunis", continent: "Africa", lang: "Arabic", hello: "Aslema", lat: 33.8, lon: 9.5 },
-  { code: "tr", name: "Turkey", capital: "Ankara", continent: "Asia", lang: "Turkish", hello: "Merhaba", lat: 38.9, lon: 35.2 },
-  { code: "tm", name: "Turkmenistan", capital: "Ashgabat", continent: "Asia", lang: "Turkmen", hello: "Salam", lat: 38.9, lon: 59.5 },
-  { code: "tc", name: "Turks and Caicos Islands", capital: "Cockburn Town", continent: "North America", lang: "English", hello: "Hello", lat: 21.6, lon: -71.7 },
-  { code: "tv", name: "Tuvalu", capital: "Funafuti", continent: "Oceania", lang: "Tuvaluan / English", hello: "Talofa", lat: -7.1, lon: 177.6 },
-  { code: "ug", name: "Uganda", capital: "Kampala", continent: "Africa", lang: "English / Swahili", hello: "Oli otya / Jambo", lat: 1.3, lon: 32.2 },
-  { code: "ua", name: "Ukraine", capital: "Kyiv", continent: "Europe", lang: "Ukrainian", hello: "Pryvit", lat: 48.3, lon: 31.1 },
-  { code: "ae", name: "United Arab Emirates", capital: "Abu Dhabi", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 23.4, lon: 53.8 },
-  { code: "gb", name: "United Kingdom", capital: "London", continent: "Europe", lang: "English", hello: "Hello", lat: 55.3, lon: -3.4 },
-  { code: "us", name: "United States", capital: "Washington, D.C.", continent: "North America", lang: "English", hello: "Hello", lat: 37.0, lon: -95.7 },
-  { code: "um", name: "U.S. Outlying Islands", capital: "Wake Island", continent: "Oceania", lang: "English", hello: "Hello", lat: 19.2, lon: 166.6 },
-  { code: "uy", name: "Uruguay", capital: "Montevideo", continent: "South America", lang: "Spanish", hello: "Hola", lat: -32.5, lon: -55.7 },
-  { code: "uz", name: "Uzbekistan", capital: "Tashkent", continent: "Asia", lang: "Uzbek", hello: "Salom", lat: 41.3, lon: 64.5 },
-  { code: "vu", name: "Vanuatu", capital: "Port Vila", continent: "Oceania", lang: "Bislama / English", hello: "Halo", lat: -15.3, lon: 166.9 },
-  { code: "ve", name: "Venezuela", capital: "Caracas", continent: "South America", lang: "Spanish", hello: "Hola", lat: 6.4, lon: -66.5 },
-  { code: "vn", name: "Vietnam", capital: "Hanoi", continent: "Asia", lang: "Vietnamese", hello: "Xin chào", lat: 14.0, lon: 108.2 },
-  { code: "vg", name: "British Virgin Islands", capital: "Road Town", continent: "North America", lang: "English", hello: "Hello", lat: 18.4, lon: -64.6 },
-  { code: "vi", name: "U.S. Virgin Islands", capital: "Charlotte Amalie", continent: "North America", lang: "English", hello: "Hello", lat: 18.3, lon: -64.8 },
-  { code: "wf", name: "Wallis and Futuna", capital: "Mata-Utu", continent: "Oceania", lang: "French / Wallisian", hello: "Malo le kataki", lat: -13.7, lon: -177.1 },
-  { code: "eh", name: "Western Sahara", capital: "Laayoune", continent: "Africa", lang: "Arabic", hello: "Salam", lat: 24.2, lon: -12.8 },
-  { code: "ye", name: "Yemen", capital: "Sana'a", continent: "Asia", lang: "Arabic", hello: "Marhaba", lat: 15.5, lon: 48.5 },
-  { code: "zm", name: "Zambia", capital: "Lusaka", continent: "Africa", lang: "English", hello: "Muli bwanji", lat: -13.1, lon: 27.8 },
-  { code: "zw", name: "Zimbabwe", capital: "Harare", continent: "Africa", lang: "Shona / English", hello: "Mhoro", lat: -19.0, lon: 29.1 }
-];
+    const TWIN_GROUPS = [
+      ["id", "mc", "pl"], ["ro", "td", "ad", "md"], ["ie", "ci", "it"], ["nl", "lu", "fr", "ru"],
+      ["au", "nz", "gb", "fj"], ["no", "is", "se", "fi", "dk"], ["co", "ec", "ve"], ["ml", "gn", "sn", "cm"],
+      ["bh", "qa"], ["si", "sk", "rs"]
+    ];
 
-const TWIN_GROUPS = [
-  ["id", "mc", "pl"],
-  ["ro", "td", "ad", "md"],
-  ["ie", "ci", "it"],
-  ["nl", "lu", "fr", "ru"],
-  ["au", "nz", "gb", "fj"],
-  ["no", "is", "se", "fi", "dk"],
-  ["co", "ec", "ve"],
-  ["ml", "gn", "sn", "cm"],
-  ["bh", "qa"],
-  ["si", "sk", "rs"]
-];
+    const SHAPE_ISO_MAP = {
+      "764": "th", "392": "jp", "380": "it", "076": "br", "036": "au",
+      "826": "gb", "840": "us", "124": "ca", "250": "fr", "724": "es",
+      "276": "de", "356": "in", "156": "cn", "410": "kr", "704": "vn",
+      "458": "my", "360": "id", "608": "ph", "554": "nz", "450": "mg",
+      "818": "eg", "710": "za", "484": "mx", "032": "ar", "152": "cl",
+      "300": "gr", "578": "no", "752": "se", "246": "fi", "352": "is",
+      "792": "tr", "682": "sa", "192": "cu", "144": "lk"
+    };
 
-const SHAPE_ISO_MAP = {
-  "764": "th", "392": "jp", "380": "it", "076": "br", "036": "au",
-  "826": "gb", "840": "us", "124": "ca", "250": "fr", "724": "es",
-  "276": "de", "356": "in", "156": "cn", "410": "kr", "704": "vn",
-  "458": "my", "360": "id", "608": "ph", "554": "nz", "450": "mg",
-  "818": "eg", "710": "za", "484": "mx", "032": "ar", "152": "cl",
-  "300": "gr", "578": "no", "752": "se", "246": "fi", "352": "is",
-  "792": "tr", "682": "sa", "192": "cu", "144": "lk"
-};
+    let currentMode = 'cards';
+    let selectedContinent = 'All';
+    let searchQuery = '';
+    let selectedCountry = COUNTRIES.find(c => c.code === 'th') || COUNTRIES[0];
+    let stars = 0;
 
-// =========================================================================
-// 3. CUTE COLORFUL 8-MODE NAVIGATION
-// =========================================================================
-let currentMode = 'cards';
-let selectedContinent = 'All';
-let searchQuery = '';
-let selectedCountry = COUNTRIES.find(c => c.code === 'th') || COUNTRIES[0];
-let stars = 0;
+    const MODES = [
+      { id: 'cards', label: 'Cards', icon: '🃏', activeCls: 'bg-orange-500 text-white border-b-4 border-orange-700', idleCls: 'bg-orange-50/80 hover:bg-orange-100 text-orange-800 border-2 border-orange-200' },
+      { id: 'hello', label: 'Hello Quiz', icon: '👋', activeCls: 'bg-pink-500 text-white border-b-4 border-pink-700', idleCls: 'bg-pink-50/80 hover:bg-pink-100 text-pink-800 border-2 border-pink-200' },
+      { id: 'flag', label: 'Flag Quiz', icon: '🚩', activeCls: 'bg-sky-500 text-white border-b-4 border-sky-700', idleCls: 'bg-sky-50/80 hover:bg-sky-100 text-sky-800 border-2 border-sky-200' },
+      { id: 'match', label: 'Match', icon: '🧩', activeCls: 'bg-purple-500 text-white border-b-4 border-purple-700', idleCls: 'bg-purple-50/80 hover:bg-purple-100 text-purple-800 border-2 border-purple-200' },
+      { id: 'detective', label: 'Detective', icon: '🔎', activeCls: 'bg-amber-500 text-white border-b-4 border-amber-700', idleCls: 'bg-amber-50/80 hover:bg-amber-100 text-amber-800 border-2 border-amber-200' },
+      { id: 'pilot', label: 'Globe Pilot', icon: '✈️', activeCls: 'bg-indigo-500 text-white border-b-4 border-indigo-700', idleCls: 'bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 border-2 border-indigo-200' },
+      { id: 'twins', label: 'Twin Flags', icon: '👯', activeCls: 'bg-rose-500 text-white border-b-4 border-rose-700', idleCls: 'bg-rose-50/80 hover:bg-rose-100 text-rose-800 border-2 border-rose-200' },
+      { id: 'shape', label: 'Shape Quiz', icon: '🗺️', activeCls: 'bg-teal-500 text-white border-b-4 border-teal-700', idleCls: 'bg-teal-50/80 hover:bg-teal-100 text-teal-800 border-2 border-teal-200' }
+    ];
 
-const MODES = [
-  { id: 'cards', label: 'Cards', icon: '🃏', activeCls: 'bg-orange-500 text-white border-b-4 border-orange-700', idleCls: 'bg-orange-50/80 hover:bg-orange-100 text-orange-800 border-2 border-orange-200' },
-  { id: 'hello', label: 'Hello Quiz', icon: '👋', activeCls: 'bg-pink-500 text-white border-b-4 border-pink-700', idleCls: 'bg-pink-50/80 hover:bg-pink-100 text-pink-800 border-2 border-pink-200' },
-  { id: 'flag', label: 'Flag Quiz', icon: '🚩', activeCls: 'bg-sky-500 text-white border-b-4 border-sky-700', idleCls: 'bg-sky-50/80 hover:bg-sky-100 text-sky-800 border-2 border-sky-200' },
-  { id: 'match', label: 'Match', icon: '🧩', activeCls: 'bg-purple-500 text-white border-b-4 border-purple-700', idleCls: 'bg-purple-50/80 hover:bg-purple-100 text-purple-800 border-2 border-purple-200' },
-  { id: 'detective', label: 'Detective', icon: '🔎', activeCls: 'bg-amber-500 text-white border-b-4 border-amber-700', idleCls: 'bg-amber-50/80 hover:bg-amber-100 text-amber-800 border-2 border-amber-200' },
-  { id: 'pilot', label: 'Globe Pilot', icon: '✈️', activeCls: 'bg-indigo-500 text-white border-b-4 border-indigo-700', idleCls: 'bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 border-2 border-indigo-200' },
-  { id: 'twins', label: 'Twin Flags', icon: '👯', activeCls: 'bg-rose-500 text-white border-b-4 border-rose-700', idleCls: 'bg-rose-50/80 hover:bg-rose-100 text-rose-800 border-2 border-rose-200' },
-  { id: 'shape', label: 'Shape Quiz', icon: '🗺️', activeCls: 'bg-teal-500 text-white border-b-4 border-teal-700', idleCls: 'bg-teal-50/80 hover:bg-teal-100 text-teal-800 border-2 border-teal-200' }
-];
+    const CONTINENTS = ['All', 'Asia', 'Europe', 'Africa', 'North America', 'South America', 'Oceania', 'Antarctica'];
 
-const CONTINENTS = ['All', 'Asia', 'Europe', 'Africa', 'North America', 'South America', 'Oceania', 'Antarctica'];
+    function flagUrl(code) {
+      return `https://flagcdn.com/w320/${code.toLowerCase()}.png`;
+    }
 
-function flagUrl(code) {
-  return `[https://flagcdn.com/w320/$](https://flagcdn.com/w320/$){code.toLowerCase()}.png`;
-}
+    function addStar(amount = 1) {
+      stars += amount;
+      document.getElementById('star-count').textContent = stars;
+      playTone('win');
+    }
 
-function addStar(amount = 1) {
-  stars += amount;
-  document.getElementById('star-count').textContent = stars;
-  playTone('win');
-}
-
-function renderNavigation() {
-  const container = document.getElementById('mode-buttons');
-  container.innerHTML = MODES.map(m => {
-    const active = currentMode === m.id;
-    return `
-      <button onclick="switchMode('${m.id}')"
-        class="btn-toy flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2.5 px-2 py-2 lg:px-3.5 lg:py-2.5 rounded-2xl font-extrabold text-xs md:text-sm ${
-          active ? m.activeCls + ' shadow-md' : m.idleCls
-        }">
-        <span class="text-base md:text-xl">${m.icon}</span>
-        <span class="truncate">${m.label}</span>
-      </button>
-    `;
-  }).join('');
-}
-
-function switchMode(modeId) {
-  playTone('pop');
-  currentMode = modeId;
-  renderNavigation();
-  const toolbar = document.getElementById('cards-toolbar');
-  if (modeId === 'cards') {
-    toolbar.classList.remove('hidden');
-    renderCardsMode();
-  } else {
-    toolbar.classList.add('hidden');
-    if (modeId === 'hello') startHelloQuiz();
-    else if (modeId === 'flag') startFlagQuiz();
-    else if (modeId === 'match') startMatchGame();
-    else if (modeId === 'detective') startDetectiveGame();
-    else if (modeId === 'pilot') startPilotGame();
-    else if (modeId === 'twins') startTwinsGame();
-    else if (modeId === 'shape') startShapeGame();
-  }
-}
-
-// =========================================================================
-// 4. INSPECTOR & SELECT COUNTRY
-// =========================================================================
-function selectCountry(code, shouldSpeak = true) {
-  const found = COUNTRIES.find(c => c.code === code);
-  if (!found) return;
-  selectedCountry = found;
-  focusGlobeOn(found.lat, found.lon);
-  renderInspector();
-  if (shouldSpeak) speakCountryFull(found);
-}
-
-function renderInspector() {
-  const c = selectedCountry;
-  const card = document.getElementById('inspector-card');
-  card.innerHTML = `
-    <div class="flex items-center gap-3">
-      <div class="w-24 shrink-0 flag-box">
-        <img src="${flagUrl(c.code)}" alt="${c.name}" />
-      </div>
-      <div class="min-w-0 flex-1">
-        <span class="inline-block px-2.5 py-0.5 rounded-full bg-orange-200/80 text-orange-800 text-[11px] font-black mb-0.5">${c.continent}</span>
-        <h2 class="text-base md:text-lg font-bold text-slate-800 truncate">${c.name}</h2>
-        <p class="text-xs text-slate-600 font-extrabold truncate">🏰 ${c.capital}</p>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-2 text-xs">
-      <div class="bg-white p-2.5 rounded-2xl border-2 border-orange-100">
-        <div class="text-slate-400 font-extrabold text-[10px] uppercase">Language</div>
-        <div class="font-extrabold text-slate-700 truncate">${c.lang}</div>
-      </div>
-      <div class="bg-white p-2.5 rounded-2xl border-2 border-orange-100">
-        <div class="text-slate-400 font-extrabold text-[10px] uppercase">Local Hello</div>
-        <div class="font-black text-pink-600 truncate">"${c.hello}"</div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-2">
-      <button onclick="speakText('${c.name.replace(/'/g, "\\'")}', 'en-US', this)"
-        class="btn-toy py-2.5 px-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
-        <span>🔊</span> <span>Country</span>
-      </button>
-      <button onclick="speakText('${c.hello.replace(/'/g, "\\'")}', 'en-US', this)"
-        class="btn-toy py-2.5 px-3 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
-        <span>💬</span> <span>"${c.hello}"</span>
-      </button>
-    </div>
-  `;
-}
-
-// =========================================================================
-// 5. MODE 1: CUTE CARDS EXPLORER (245 FLAGS)
-// =========================================================================
-function renderContinentPills() {
-  const wrap = document.getElementById('continent-pills');
-  wrap.innerHTML = CONTINENTS.map(cont => {
-    const active = selectedContinent === cont;
-    return `
-      <button onclick="setContinent('${cont}')"
-        class="btn-toy px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-colors ${
-          active
-            ? 'bg-orange-500 text-white shadow-sm border-b-2 border-orange-700'
-            : 'bg-amber-50 hover:bg-orange-100 text-amber-900 border border-amber-200'
-        }">
-        ${cont}
-      </button>
-    `;
-  }).join('');
-}
-
-function setContinent(cont) {
-  playTone('pop');
-  selectedContinent = cont;
-  renderContinentPills();
-  renderCardsMode();
-}
-
-function clearSearch() {
-  searchQuery = '';
-  document.getElementById('search-input').value = '';
-  document.getElementById('clear-search').classList.add('hidden');
-  renderCardsMode();
-}
-
-function renderCardsMode() {
-  const q = searchQuery.trim().toLowerCase();
-  const filtered = COUNTRIES.filter(c => {
-    const matchCont = selectedContinent === 'All' || c.continent === selectedContinent;
-    const matchQ = !q ||
-      c.name.toLowerCase().includes(q) ||
-      c.capital.toLowerCase().includes(q) ||
-      c.hello.toLowerCase().includes(q) ||
-      c.continent.toLowerCase().includes(q);
-    return matchCont && matchQ;
-  });
-
-  document.getElementById('visible-count').textContent = filtered.length;
-  const ws = document.getElementById('workspace-content');
-
-  if (filtered.length === 0) {
-    ws.innerHTML = `
-      <div class="text-center py-16 text-slate-400">
-        <div class="text-5xl mb-2">🧭</div>
-        <p class="font-extrabold">No flags match "${searchQuery}"</p>
-      </div>
-    `;
-    return;
-  }
-
-  ws.innerHTML = `
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
-      ${filtered.map(c => {
-        const isSel = selectedCountry.code === c.code;
+    function renderNavigation() {
+      const container = document.getElementById('mode-buttons');
+      container.innerHTML = MODES.map(m => {
+        const active = currentMode === m.id;
         return `
-          <div onclick="selectCountry('${c.code}', true)"
-            class="btn-toy cursor-pointer rounded-3xl p-3 border-2 transition-all flex flex-col justify-between ${
-              isSel
-                ? 'bg-gradient-to-b from-orange-50 to-amber-100/70 border-orange-400 ring-4 ring-orange-200/70 shadow-md'
-                : 'bg-white hover:bg-orange-50/40 border-slate-200/90 hover:border-orange-300 shadow-sm'
+          <button onclick="switchMode('${m.id}')"
+            class="btn-toy flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-2.5 px-2 py-2 lg:px-3.5 lg:py-2.5 rounded-2xl font-extrabold text-xs md:text-sm ${
+              active ? m.activeCls + ' shadow-md' : m.idleCls
             }">
-            <div class="flag-box mb-2.5">
-              <img src="${flagUrl(c.code)}" alt="${c.name}" loading="lazy" />
-            </div>
-            <div>
-              <div class="font-black text-slate-800 text-xs md:text-sm truncate">${c.name}</div>
-              <div class="flex items-center justify-between mt-1.5 bg-pink-50/80 px-2 py-1 rounded-xl border border-pink-100">
-                <span class="text-[11px] font-extrabold text-pink-600 truncate">💬 ${c.hello}</span>
-                <span class="text-xs">🔊</span>
+            <span class="text-base md:text-xl">${m.icon}</span>
+            <span class="truncate">${m.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchMode(modeId) {
+      playTone('pop');
+      currentMode = modeId;
+      renderNavigation();
+      const toolbar = document.getElementById('cards-toolbar');
+      if (modeId === 'cards') {
+        toolbar.classList.remove('hidden');
+        renderCardsMode();
+      } else {
+        toolbar.classList.add('hidden');
+        if (modeId === 'hello') startHelloQuiz();
+        else if (modeId === 'flag') startFlagQuiz();
+        else if (modeId === 'match') startMatchGame();
+        else if (modeId === 'detective') startDetectiveGame();
+        else if (modeId === 'pilot') startPilotGame();
+        else if (modeId === 'twins') startTwinsGame();
+        else if (modeId === 'shape') startShapeGame();
+      }
+    }
+
+    function selectCountry(code, shouldSpeak = true) {
+      const found = COUNTRIES.find(c => c.code === code);
+      if (!found) return;
+      selectedCountry = found;
+      focusGlobeOn(found.lat, found.lon);
+      renderInspector();
+      if (shouldSpeak) speakCountryFull(found);
+    }
+
+    function renderInspector() {
+      const c = selectedCountry;
+      const card = document.getElementById('inspector-card');
+      card.innerHTML = `
+        <div class="flex items-center gap-3">
+          <div class="w-24 shrink-0 flag-box">
+            <img src="${flagUrl(c.code)}" alt="${c.name}" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-orange-200/80 text-orange-800 text-[11px] font-black mb-0.5">${c.continent}</span>
+            <h2 class="text-base md:text-lg font-bold text-slate-800 truncate">${c.name}</h2>
+            <p class="text-xs text-slate-600 font-extrabold truncate">🏰 ${c.capital}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-white p-2.5 rounded-2xl border-2 border-orange-100">
+            <div class="text-slate-400 font-extrabold text-[10px] uppercase">Language</div>
+            <div class="font-extrabold text-slate-700 truncate">${c.lang}</div>
+          </div>
+          <div class="bg-white p-2.5 rounded-2xl border-2 border-orange-100">
+            <div class="text-slate-400 font-extrabold text-[10px] uppercase">Local Hello</div>
+            <div class="font-black text-pink-600 truncate">"${c.hello}"</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="speakText('${c.name.replace(/'/g, "\\'")}', 'en-US', this)"
+            class="btn-toy py-2.5 px-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
+            <span>🔊</span> <span>Country</span>
+          </button>
+          <button onclick="speakText('${c.hello.replace(/'/g, "\\'")}', 'en-US', this)"
+            class="btn-toy py-2.5 px-3 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
+            <span>💬</span> <span>"${c.hello}"</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderContinentPills() {
+      const wrap = document.getElementById('continent-pills');
+      wrap.innerHTML = CONTINENTS.map(cont => {
+        const active = selectedContinent === cont;
+        return `
+          <button onclick="setContinent('${cont}')"
+            class="btn-toy px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-colors ${
+              active
+                ? 'bg-orange-500 text-white shadow-sm border-b-2 border-orange-700'
+                : 'bg-amber-50 hover:bg-orange-100 text-amber-900 border border-amber-200'
+            }">
+            ${cont}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setContinent(cont) {
+      playTone('pop');
+      selectedContinent = cont;
+      renderContinentPills();
+      renderCardsMode();
+    }
+
+    function clearSearch() {
+      searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search').classList.add('hidden');
+      renderCardsMode();
+    }
+
+    function renderCardsMode() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = COUNTRIES.filter(c => {
+        const matchCont = selectedContinent === 'All' || c.continent === selectedContinent;
+        const matchQ = !q ||
+          c.name.toLowerCase().includes(q) ||
+          c.capital.toLowerCase().includes(q) ||
+          c.hello.toLowerCase().includes(q) ||
+          c.continent.toLowerCase().includes(q);
+        return matchCont && matchQ;
+      });
+
+      document.getElementById('visible-count').textContent = filtered.length;
+      const ws = document.getElementById('workspace-content');
+
+      if (filtered.length === 0) {
+        ws.innerHTML = `<div class="text-center py-16 text-slate-400"><div class="text-5xl mb-2">🧭</div><p class="font-extrabold">No flags match "${searchQuery}"</p></div>`;
+        return;
+      }
+
+      ws.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+          ${filtered.map(c => {
+            const isSel = selectedCountry.code === c.code;
+            return `
+              <div onclick="selectCountry('${c.code}', true)"
+                class="btn-toy cursor-pointer rounded-3xl p-3 border-2 transition-all flex flex-col justify-between ${
+                  isSel
+                    ? 'bg-gradient-to-b from-orange-50 to-amber-100/70 border-orange-400 ring-4 ring-orange-200/70 shadow-md'
+                    : 'bg-white hover:bg-orange-50/40 border-slate-200/90 hover:border-orange-300 shadow-sm'
+                }">
+                <div class="flag-box mb-2.5">
+                  <img src="${flagUrl(c.code)}" alt="${c.name}" loading="lazy" />
+                </div>
+                <div>
+                  <div class="font-black text-slate-800 text-xs md:text-sm truncate">${c.name}</div>
+                  <div class="flex items-center justify-between mt-1.5 bg-pink-50/80 px-2 py-1 rounded-xl border border-pink-100">
+                    <span class="text-[11px] font-extrabold text-pink-600 truncate">💬 ${c.hello}</span>
+                    <span class="text-xs">🔊</span>
+                  </div>
+                </div>
               </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      document.getElementById('clear-search').classList.toggle('hidden', !searchQuery);
+      if (currentMode === 'cards') renderCardsMode();
+    });
+
+    function pickRandom(arr, count) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, count);
+    }
+
+    function startHelloQuiz() {
+      const options = pickRandom(COUNTRIES, 4);
+      const target = options[Math.floor(Math.random() * options.length)];
+      selectCountry(target.code, false);
+
+      const ws = document.getElementById('workspace-content');
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+          <div>
+            <span class="px-3.5 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-black border border-pink-200">👋 Hello Quiz</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country says <span class="text-pink-600">"${target.hello}"</span>?</h2>
+            <button onclick="speakText('${target.hello.replace(/'/g, "\\'")}', 'en-US', this)"
+              class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
+              <span>🔊</span> <span>Hear Greeting Again</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3.5">
+            ${options.map(opt => `
+              <button onclick="checkHelloAnswer('${opt.code}', '${target.code}', this)"
+                class="btn-toy p-3 rounded-3xl bg-white hover:bg-pink-50/70 border-2 border-slate-200 text-left space-y-2 shadow-sm">
+                <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="${opt.name}" /></div>
+                <div class="font-black text-slate-800 text-sm truncate px-1">${opt.name}</div>
+              </button>
+            `).join('')}
+          </div>
+          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+        </div>
+      `;
+      setTimeout(() => speakText(target.hello, 'en-US'), 250);
+    }
+
+    function checkHelloAnswer(pickedCode, targetCode, btn) {
+      const fb = document.getElementById('quiz-feedback');
+      if (pickedCode === targetCode) {
+        btn.classList.replace('border-slate-200', 'border-emerald-500');
+        btn.classList.add('bg-emerald-50');
+        fb.innerHTML = `<span class="text-emerald-600">🎉 Yay! Awesome! +1 Star!</span>`;
+        addStar(1);
+        const c = COUNTRIES.find(x => x.code === targetCode);
+        speakText(`Yay! ${c.name} says ${c.hello}!`, 'en-US');
+        setTimeout(startHelloQuiz, 1500);
+      } else {
+        btn.classList.replace('border-slate-200', 'border-rose-400');
+        btn.classList.add('bg-rose-50');
+        fb.innerHTML = `<span class="text-rose-500">Oops! Try another flag!</span>`;
+        playTone('oops');
+      }
+    }
+
+    function startFlagQuiz() {
+      const options = pickRandom(COUNTRIES, 4);
+      const target = options[Math.floor(Math.random() * options.length)];
+      selectCountry(target.code, false);
+
+      const ws = document.getElementById('workspace-content');
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+          <div>
+            <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black border border-sky-200">🚩 Flag Quiz</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Find the flag of <span class="text-sky-600">${target.name}</span></h2>
+            <button onclick="speakText('${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
+              class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
+              <span>🔊</span> <span>Hear Country Name</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3.5">
+            ${options.map(opt => `
+              <button onclick="checkFlagAnswer('${opt.code}', '${target.code}', this)"
+                class="btn-toy p-3 rounded-3xl bg-white hover:bg-sky-50/70 border-2 border-slate-200 shadow-sm">
+                <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="Flag option" /></div>
+              </button>
+            `).join('')}
+          </div>
+          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+        </div>
+      `;
+      setTimeout(() => speakText(target.name, 'en-US'), 250);
+    }
+
+    function checkFlagAnswer(pickedCode, targetCode, btn) {
+      const fb = document.getElementById('quiz-feedback');
+      if (pickedCode === targetCode) {
+        btn.classList.replace('border-slate-200', 'border-emerald-500');
+        btn.classList.add('bg-emerald-50');
+        fb.innerHTML = `<span class="text-emerald-600">🌟 Spot on! +1 Star!</span>`;
+        addStar(1);
+        setTimeout(startFlagQuiz, 1400);
+      } else {
+        btn.classList.replace('border-slate-200', 'border-rose-400');
+        btn.classList.add('bg-rose-50');
+        fb.innerHTML = `<span class="text-rose-500">Not that one—try again!</span>`;
+        playTone('oops');
+      }
+    }
+
+    let matchCards = [];
+    let flippedIndices = [];
+    let matchedCodes = new Set();
+
+    function startMatchGame() {
+      const chosen = pickRandom(COUNTRIES, 4);
+      matchCards = [...chosen, ...chosen]
+        .map((c, idx) => ({ ...c, uid: idx }))
+        .sort(() => Math.random() - 0.5);
+      flippedIndices = [];
+      matchedCodes = new Set();
+      renderMatchBoard();
+    }
+
+    function renderMatchBoard() {
+      const ws = document.getElementById('workspace-content');
+      ws.innerHTML = `
+        <div class="max-w-2xl mx-auto text-center py-3 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="px-3.5 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-black border border-purple-200">🧩 Memory Match</span>
+            <button onclick="startMatchGame()" class="btn-toy px-3.5 py-1.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-xs font-extrabold text-white border-b-2 border-purple-700">New Cards</button>
+          </div>
+          <div class="grid grid-cols-4 gap-3">
+            ${matchCards.map((card, i) => {
+              const isFlipped = flippedIndices.includes(i) || matchedCodes.has(card.code);
+              return `
+                <button onclick="flipMatchCard(${i})"
+                  class="btn-toy aspect-[3/2] rounded-3xl border-2 flex flex-col items-center justify-center p-2 transition-all shadow-sm ${
+                    matchedCodes.has(card.code)
+                      ? 'bg-emerald-50 border-emerald-400'
+                      : isFlipped
+                      ? 'bg-white border-purple-400'
+                      : 'bg-gradient-to-br from-purple-400 to-pink-400 border-b-4 border-purple-600 text-white'
+                  }">
+                  ${isFlipped ? `<img src="${flagUrl(card.code)}" class="w-full h-full object-cover rounded-xl" />` : `<span class="text-2xl md:text-3xl font-display">🌟</span>`}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function flipMatchCard(index) {
+      if (flippedIndices.length >= 2) return;
+      const card = matchCards[index];
+      if (matchedCodes.has(card.code) || flippedIndices.includes(index)) return;
+
+      playTone('pop');
+      flippedIndices.push(index);
+      renderMatchBoard();
+
+      if (flippedIndices.length === 2) {
+        const [i1, i2] = flippedIndices;
+        if (matchCards[i1].code === matchCards[i2].code) {
+          matchedCodes.add(card.code);
+          selectCountry(card.code, true);
+          flippedIndices = [];
+          renderMatchBoard();
+          if (matchedCodes.size === 4) {
+            addStar(2);
+            setTimeout(startMatchGame, 1800);
+          }
+        } else {
+          setTimeout(() => {
+            flippedIndices = [];
+            renderMatchBoard();
+          }, 850);
+        }
+      }
+    }
+
+    function startDetectiveGame() {
+      const options = pickRandom(COUNTRIES, 4);
+      const target = options[Math.floor(Math.random() * options.length)];
+      const origins = ['top left', 'top right', 'bottom left', 'bottom right', 'center'];
+      const origin = origins[Math.floor(Math.random() * origins.length)];
+
+      const ws = document.getElementById('workspace-content');
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+          <div>
+            <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black border border-amber-200">🔎 Zoom Detective</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Whose flag is zoomed in here?</h2>
+          </div>
+          <div class="flex justify-center">
+            <div id="detective-lens" class="zoom-crop-wrap">
+              <img src="${flagUrl(target.code)}" style="transform-origin: ${origin};" alt="Zoomed Clue" />
             </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            ${options.map(opt => `
+              <button onclick="checkDetective('${opt.code}', '${target.code}', this)"
+                class="btn-toy py-3.5 px-4 rounded-2xl bg-white hover:bg-amber-50 border-2 border-slate-200 font-black text-slate-800 text-sm md:text-base shadow-sm">
+                ${opt.name}
+              </button>
+            `).join('')}
+          </div>
+          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+        </div>
+      `;
+    }
+
+    function checkDetective(picked, target, btn) {
+      const fb = document.getElementById('quiz-feedback');
+      if (picked === target) {
+        document.getElementById('detective-lens').classList.add('revealed');
+        btn.classList.replace('border-slate-200', 'border-emerald-500');
+        btn.classList.add('bg-emerald-50');
+        fb.innerHTML = `<span class="text-emerald-600">🕵️ Super detective! +1 Star!</span>`;
+        selectCountry(target, true);
+        addStar(1);
+        setTimeout(startDetectiveGame, 1800);
+      } else {
+        btn.classList.replace('border-slate-200', 'border-rose-400');
+        btn.classList.add('bg-rose-50');
+        fb.innerHTML = `<span class="text-rose-500">Look closer at the colors!</span>`;
+        playTone('oops');
+      }
+    }
+
+    function startPilotGame() {
+      const options = pickRandom(COUNTRIES, 4);
+      const target = options[Math.floor(Math.random() * options.length)];
+      selectCountry(target.code, false);
+
+      const ws = document.getElementById('workspace-content');
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+          <div>
+            <span class="px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-black border border-indigo-200">✈️ Globe Pilot</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Look at the pink pin on the 3D Globe!</h2>
+            <p class="text-xs md:text-sm text-slate-500 font-extrabold mt-1">Hint: In <span class="text-indigo-600">${target.continent}</span> • Capital: <span class="text-indigo-600">${target.capital}</span></p>
+          </div>
+          <div class="grid grid-cols-2 gap-3.5">
+            ${options.map(opt => `
+              <button onclick="checkPilot('${opt.code}', '${target.code}', this)"
+                class="btn-toy p-3 rounded-3xl bg-white hover:bg-indigo-50/70 border-2 border-slate-200 flex items-center gap-3 text-left shadow-sm">
+                <div class="w-16 shrink-0 flag-box"><img src="${flagUrl(opt.code)}" alt="${opt.name}" /></div>
+                <span class="font-black text-slate-800 text-xs md:text-sm">${opt.name}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+        </div>
+      `;
+    }
+
+    function checkPilot(picked, target, btn) {
+      const fb = document.getElementById('quiz-feedback');
+      if (picked === target) {
+        btn.classList.replace('border-slate-200', 'border-emerald-500');
+        btn.classList.add('bg-emerald-50');
+        fb.innerHTML = `<span class="text-emerald-600">✈️ Safe landing in ${selectedCountry.name}! +1 Star!</span>`;
+        speakCountryFull(selectedCountry);
+        addStar(1);
+        setTimeout(startPilotGame, 1800);
+      } else {
+        btn.classList.replace('border-slate-200', 'border-rose-400');
+        btn.classList.add('bg-rose-50');
+        fb.innerHTML = `<span class="text-rose-500">Check the 3D Globe pin on the right!</span>`;
+        playTone('oops');
+      }
+    }
+
+    function startTwinsGame() {
+      const group = TWIN_GROUPS[Math.floor(Math.random() * TWIN_GROUPS.length)];
+      const [c1Code, c2Code] = pickRandom(group, 2);
+      const c1 = COUNTRIES.find(c => c.code === c1Code);
+      const c2 = COUNTRIES.find(c => c.code === c2Code);
+
+      const distractors = pickRandom(COUNTRIES.filter(c => !group.includes(c.code)), 3);
+      const choices = pickRandom([c2, ...distractors], 4);
+
+      const ws = document.getElementById('workspace-content');
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+          <div>
+            <span class="px-3.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-black border border-rose-200">👯 Twin Flags</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which flag is the look-alike twin of <span class="text-rose-600">${c1.name}</span>?</h2>
+          </div>
+          <div class="flex justify-center">
+            <div class="w-40 p-3 rounded-3xl bg-rose-50 border-2 border-rose-300 shadow-sm">
+              <div class="flag-box"><img src="${flagUrl(c1.code)}" alt="${c1.name}" /></div>
+              <div class="text-xs font-black text-rose-700 mt-1.5">${c1.name}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3.5">
+            ${choices.map(opt => `
+              <button onclick="checkTwins('${opt.code}', '${c2.code}', this)"
+                class="btn-toy p-3 rounded-3xl bg-white hover:bg-rose-50/70 border-2 border-slate-200 space-y-1.5 shadow-sm">
+                <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="${opt.name}" /></div>
+                <div class="font-black text-slate-800 text-xs md:text-sm">${opt.name}</div>
+              </button>
+            `).join('')}
+          </div>
+          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+        </div>
+      `;
+    }
+
+    function checkTwins(picked, target, btn) {
+      const fb = document.getElementById('quiz-feedback');
+      if (picked === target) {
+        btn.classList.replace('border-slate-200', 'border-emerald-500');
+        btn.classList.add('bg-emerald-50');
+        fb.innerHTML = `<span class="text-emerald-600">👯 Twin found! Sharp eyes! +1 Star!</span>`;
+        selectCountry(target, true);
+        addStar(1);
+        setTimeout(startTwinsGame, 1800);
+      } else {
+        btn.classList.replace('border-slate-200', 'border-rose-400');
+        btn.classList.add('bg-rose-50');
+        fb.innerHTML = `<span class="text-rose-500">Look for matching colors or stripes!</span>`;
+        playTone('oops');
+      }
+    }
+
+    let cachedWorldFeatures = null;
+
+    async function ensureWorldAtlas() {
+      if (cachedWorldFeatures) return cachedWorldFeatures;
+      const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+      const topo = await res.json();
+      const geo = topojson.feature(topo, topo.objects.countries);
+      cachedWorldFeatures = {};
+      geo.features.forEach(f => {
+        const idStr = String(f.id).padStart(3, '0');
+        const alpha2 = SHAPE_ISO_MAP[idStr];
+        if (alpha2) cachedWorldFeatures[alpha2] = f;
+      });
+      return cachedWorldFeatures;
+    }
+
+    function drawCountrySilhouette(canvas, feature, fillColor = '#14b8a6') {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const polygons = feature.geometry.type === 'Polygon'
+        ? [feature.geometry.coordinates]
+        : feature.geometry.coordinates;
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      const projectedPolys = polygons.map(poly =>
+        poly.map(ring =>
+          ring.map(([lon, lat]) => {
+            let adjLon = lon;
+            if (feature.id === '840' && lon > 0) adjLon = lon - 360;
+            const x = adjLon;
+            const y = -lat;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            return [x, y];
+          })
+        )
+      );
+
+      const spanX = Math.max(maxX - minX, 0.01);
+      const spanY = Math.max(maxY - minY, 0.01);
+      const pad = 22;
+      const scale = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanY);
+      const offsetX = (w - spanX * scale) / 2 - minX * scale;
+      const offsetY = (h - spanY * scale) / 2 - minY * scale;
+
+      ctx.save();
+      ctx.fillStyle = fillColor;
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(13, 148, 136, 0.25)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+
+      projectedPolys.forEach(poly => {
+        ctx.beginPath();
+        poly.forEach(ring => {
+          ring.forEach(([px, py], idx) => {
+            const sx = px * scale + offsetX;
+            const sy = py * scale + offsetY;
+            if (idx === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          });
+          ctx.closePath();
+        });
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    async function startShapeGame() {
+      const ws = document.getElementById('workspace-content');
+      ws.innerHTML = `<div class="text-center py-16 space-y-2"><div class="text-5xl animate-bounce">🗺️</div><p class="font-extrabold text-teal-700">Loading cute map shapes...</p></div>`;
+
+      try {
+        const featuresMap = await ensureWorldAtlas();
+        const availableCodes = Object.keys(featuresMap);
+        const targetCode = availableCodes[Math.floor(Math.random() * availableCodes.length)];
+        const target = COUNTRIES.find(c => c.code === targetCode);
+
+        const distractors = pickRandom(
+          COUNTRIES.filter(c => availableCodes.includes(c.code) && c.code !== targetCode),
+          3
+        );
+        const choices = pickRandom([target, ...distractors], 4);
+
+        ws.innerHTML = `
+          <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+            <div>
+              <span class="px-3.5 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-black border border-teal-200">🗺️ Shape Quiz</span>
+              <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country has this map shape?</h2>
+              <p class="text-xs text-slate-500 font-extrabold mt-1">Hint: Located in <span class="text-teal-600">${target.continent}</span></p>
+            </div>
+            <div class="flex justify-center">
+              <div class="shape-stage"><canvas id="shape-canvas" width="240" height="170"></canvas></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5">
+              ${choices.map(opt => `
+                <button onclick="checkShapeAnswer('${opt.code}', '${target.code}', this)"
+                  class="btn-toy p-3 rounded-3xl bg-white hover:bg-teal-50/70 border-2 border-slate-200 flex items-center gap-3 text-left shadow-sm">
+                  <div class="w-16 shrink-0 flag-box"><img src="${flagUrl(opt.code)}" alt="${opt.name}" /></div>
+                  <span class="font-black text-slate-800 text-xs md:text-sm">${opt.name}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div id="quiz-feedback" class="h-8 font-black text-base"></div>
           </div>
         `;
-      }).join('')}
-    </div>
-  `;
-}
 
-document.getElementById('search-input').addEventListener('input', (e) => {
-  searchQuery = e.target.value;
-  document.getElementById('clear-search').classList.toggle('hidden', !searchQuery);
-  if (currentMode === 'cards') renderCardsMode();
-});
-
-// =========================================================================
-// 6. HELPER FOR QUIZ GAMES
-// =========================================================================
-function pickRandom(arr, count) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, count);
-}
-
-// =========================================================================
-// 7. MODE 2: HELLO QUIZ
-// =========================================================================
-function startHelloQuiz() {
-  const options = pickRandom(COUNTRIES, 4);
-  const target = options[Math.floor(Math.random() * options.length)];
-  selectCountry(target.code, false);
-
-  const ws = document.getElementById('workspace-content');
-  ws.innerHTML = `
-    <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-      <div>
-        <span class="px-3.5 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-black border border-pink-200">👋 Hello Quiz</span>
-        <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country says <span class="text-pink-600">"${target.hello}"</span>?</h2>
-        <button onclick="speakText('${target.hello.replace(/'/g, "\\'")}', 'en-US', this)"
-          class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
-          <span>🔊</span> <span>Hear Greeting Again</span>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3.5">
-        ${options.map(opt => `
-          <button onclick="checkHelloAnswer('${opt.code}', '${target.code}', this)"
-            class="btn-toy p-3 rounded-3xl bg-white hover:bg-pink-50/70 border-2 border-slate-200 text-left space-y-2 shadow-sm">
-            <div class="flag-box">
-              <img src="${flagUrl(opt.code)}" alt="${opt.name}" />
-            </div>
-            <div class="font-black text-slate-800 text-sm truncate px-1">${opt.name}</div>
-          </button>
-        `).join('')}
-      </div>
-      <div id="quiz-feedback" class="h-8 font-black text-base"></div>
-    </div>
-  `;
-  setTimeout(() => speakText(target.hello, 'en-US'), 250);
-}
-
-function checkHelloAnswer(pickedCode, targetCode, btn) {
-  const fb = document.getElementById('quiz-feedback');
-  if (pickedCode === targetCode) {
-    btn.classList.replace('border-slate-200', 'border-emerald-500');
-    btn.classList.add('bg-emerald-50');
-    fb.innerHTML = `<span class="text-emerald-600">🎉 Yay! Awesome! +1 Star!</span>`;
-    addStar(1);
-    const c = COUNTRIES.find(x => x.code === targetCode);
-    speakText(`Yay! ${c.name} says ${c.hello}!`, 'en-US');
-    setTimeout(startHelloQuiz, 1500);
-  } else {
-    btn.classList.replace('border-slate-200', 'border-rose-400');
-    btn.classList.add('bg-rose-50');
-    fb.innerHTML = `<span class="text-rose-500">Oops! Try another flag!</span>`;
-    playTone('oops');
-  }
-}
-
-// =========================================================================
-// 8. MODE 3: FLAG QUIZ
-// =========================================================================
-function startFlagQuiz() {
-  const options = pickRandom(COUNTRIES, 4);
-  const target = options[Math.floor(Math.random() * options.length)];
-  selectCountry(target.code, false);
-
-  const ws = document.getElementById('workspace-content');
-  ws.innerHTML = `
-    <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-      <div>
-        <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black border border-sky-200">🚩 Flag Quiz</span>
-        <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Find the flag of <span class="text-sky-600">${target.name}</span></h2>
-        <button onclick="speakText('${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
-          class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
-          <span>🔊</span> <span>Hear Country Name</span>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3.5">
-        ${options.map(opt => `
-          <button onclick="checkFlagAnswer('${opt.code}', '${target.code}', this)"
-            class="btn-toy p-3 rounded-3xl bg-white hover:bg-sky-50/70 border-2 border-slate-200 shadow-sm">
-            <div class="flag-box">
-              <img src="${flagUrl(opt.code)}" alt="Flag option" />
-            </div>
-          </button>
-        `).join('')}
-      </div>
-      <div id="quiz-feedback" class="h-8 font-black text-base"></div>
-    </div>
-  `;
-  setTimeout(() => speakText(target.name, 'en-US'), 250);
-}
-
-function checkFlagAnswer(pickedCode, targetCode, btn) {
-  const fb = document.getElementById('quiz-feedback');
-  if (pickedCode === targetCode) {
-    btn.classList.replace('border-slate-200', 'border-emerald-500');
-    btn.classList.add('bg-emerald-50');
-    fb.innerHTML = `<span class="text-emerald-600">🌟 Spot on! +1 Star!</span>`;
-    addStar(1);
-    setTimeout(startFlagQuiz, 1400);
-  } else {
-    btn.classList.replace('border-slate-200', 'border-rose-400');
-    btn.classList.add('bg-rose-50');
-    fb.innerHTML = `<span class="text-rose-500">Not that one—try again!</span>`;
-    playTone('oops');
-  }
-}
-
-// =========================================================================
-// 9. MODE 4: MEMORY MATCH
-// =========================================================================
-let matchCards = [];
-let flippedIndices = [];
-let matchedCodes = new Set();
-
-function startMatchGame() {
-  const chosen = pickRandom(COUNTRIES, 4);
-  matchCards = [...chosen, ...chosen]
-    .map((c, idx) => ({ ...c, uid: idx }))
-    .sort(() => Math.random() - 0.5);
-  flippedIndices = [];
-  matchedCodes = new Set();
-  renderMatchBoard();
-}
-
-function renderMatchBoard() {
-  const ws = document.getElementById('workspace-content');
-  ws.innerHTML = `
-    <div class="max-w-2xl mx-auto text-center py-3 space-y-4">
-      <div class="flex items-center justify-between">
-        <span class="px-3.5 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-black border border-purple-200">🧩 Memory Match</span>
-        <button onclick="startMatchGame()" class="btn-toy px-3.5 py-1.5 rounded-2xl bg-purple-500 hover:bg-purple-600 text-xs font-extrabold text-white border-b-2 border-purple-700">New Cards</button>
-      </div>
-      <div class="grid grid-cols-4 gap-3">
-        ${matchCards.map((card, i) => {
-          const isFlipped = flippedIndices.includes(i) || matchedCodes.has(card.code);
-          return `
-            <button onclick="flipMatchCard(${i})"
-              class="btn-toy aspect-[3/2] rounded-3xl border-2 flex flex-col items-center justify-center p-2 transition-all shadow-sm ${
-                matchedCodes.has(card.code)
-                  ? 'bg-emerald-50 border-emerald-400'
-                  : isFlipped
-                  ? 'bg-white border-purple-400'
-                  : 'bg-gradient-to-br from-purple-400 to-pink-400 border-b-4 border-purple-600 text-white'
-              }">
-              ${
-                isFlipped
-                  ? `<img src="${flagUrl(card.code)}" class="w-full h-full object-cover rounded-xl" />`
-                  : `<span class="text-2xl md:text-3xl font-display">🌟</span>`
-              }
-            </button>
-          `;
-        }).join('')}
-      </div>
-    </div>
-  `;
-}
-
-function flipMatchCard(index) {
-  if (flippedIndices.length >= 2) return;
-  const card = matchCards[index];
-  if (matchedCodes.has(card.code) || flippedIndices.includes(index)) return;
-
-  playTone('pop');
-  flippedIndices.push(index);
-  renderMatchBoard();
-
-  if (flippedIndices.length === 2) {
-    const [i1, i2] = flippedIndices;
-    if (matchCards[i1].code === matchCards[i2].code) {
-      matchedCodes.add(card.code);
-      selectCountry(card.code, true);
-      flippedIndices = [];
-      renderMatchBoard();
-      if (matchedCodes.size === 4) {
-        addStar(2);
-        setTimeout(startMatchGame, 1800);
+        const canvas = document.getElementById('shape-canvas');
+        if (canvas && featuresMap[targetCode]) {
+          drawCountrySilhouette(canvas, featuresMap[targetCode], '#14b8a6');
+        }
+      } catch (err) {
+        ws.innerHTML = `<div class="text-center py-12 space-y-3"><p class="font-bold text-rose-500">Could not load map shapes right now. Check internet connection.</p><button onclick="startShapeGame()" class="btn-toy px-4 py-2 rounded-2xl bg-teal-500 text-white font-bold text-sm">Retry</button></div>`;
       }
-    } else {
-      setTimeout(() => {
-        flippedIndices = [];
-        renderMatchBoard();
-      }, 850);
     }
-  }
-}
 
-// =========================================================================
-// 10. MODE 5: ZOOM DETECTIVE
-// =========================================================================
-function startDetectiveGame() {
-  const options = pickRandom(COUNTRIES, 4);
-  const target = options[Math.floor(Math.random() * options.length)];
-  const origins = ['top left', 'top right', 'bottom left', 'bottom right', 'center'];
-  const origin = origins[Math.floor(Math.random() * origins.length)];
+    function checkShapeAnswer(picked, target, btn) {
+      const fb = document.getElementById('quiz-feedback');
+      if (picked === target) {
+        btn.classList.replace('border-slate-200', 'border-emerald-500');
+        btn.classList.add('bg-emerald-50');
+        fb.innerHTML = `<span class="text-emerald-600">🗺️ Amazing map explorer! +1 Star!</span>`;
+        if (cachedWorldFeatures && cachedWorldFeatures[target]) {
+          const canvas = document.getElementById('shape-canvas');
+          if (canvas) drawCountrySilhouette(canvas, cachedWorldFeatures[target], '#f97316');
+        }
+        selectCountry(target, true);
+        addStar(1);
+        setTimeout(startShapeGame, 1800);
+      } else {
+        btn.classList.replace('border-slate-200', 'border-rose-400');
+        btn.classList.add('bg-rose-50');
+        fb.innerHTML = `<span class="text-rose-500">Look at the coastlines and islands—try again!</span>`;
+        playTone('oops');
+      }
+    }
 
-  const ws = document.getElementById('workspace-content');
-  ws.innerHTML = `
-    <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-      <div>
-        <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black border border-amber-200">🔎 Zoom Detective</span>
-        <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Whose flag is zoomed in here?</h2>
-      </div>
+    let scene, camera, renderer, earthMesh, pinMesh;
+    let targetRotX = 0.2, targetRotY = -1.7;
+    let isDragging = false, prevX = 0, prevY = 0;
 
-      <div class="flex justify-center">
-        <div id="detective-lens" class="zoom-crop-wrap">
-          <img src="${flagUrl(target.code)}" style="transform-origin: ${origin};" alt="Zoomed Clue" />
-        </div>
-      </div>
+    function initGlobe() {
+      const container = document.getElementById('globe-container');
+      const w = container.clientWidth || 320;
+      const h = container.clientHeight || 265;
 
-      <div class="grid grid-cols-2 gap-3">
-        ${options.map(opt => `
-          <button onclick="checkDetective('${opt.code}', '${target.code}', this)"
-            class="btn-toy py-3.5 px-4 rounded-2xl bg-white hover:bg-amber-50 border-2 border-slate-200 font-black text-slate-800 text-sm md:text-base shadow-sm">
-            ${opt.name}
-          </button>
-        `).join('')}
-      </div>
-      <div id="quiz-feedback" class="h-8 font-black text-base"></div>
-    </div>
-  `;
-}
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+      camera.position.z = 3.1;
 
-function checkDetective(picked, target, btn) {
-  const fb = document.getElementById('quiz-feedback');
-  if (picked === target) {
-    document.getElementById('detective-lens').classList.add('revealed');
-    btn.classList.replace('border-slate-200', 'border-emerald-500');
-    btn.classList.add('bg-emerald-50');
-    fb.innerHTML = `<span class="text-emerald-600">🕵️ Super detective! +1 Star!</span>`;
-    selectCountry(target, true);
-    addStar(1);
-    setTimeout(startDetectiveGame, 1800);
-  } else {
-    btn.classList.replace('border-slate-200', 'border-rose-400');
-    btn.classList.add('bg-rose-50');
-    fb.innerHTML = `<span class="text-rose-500">Look closer at the colors!</span>`;
-    playTone('oops');
-  }
-}
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.insertBefore(renderer.domElement, container.firstChild);
 
-// =========================================================================
-// 11. MODE 6: GLOBE PILOT
-// =========================================================================
-function startPilotGame() {
-  const options = pickRandom(COUNTRIES, 4);
-  const target = options[Math.floor(Math.random() * options.length)];
-  selectCountry(target.code, false);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.88));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+      dirLight.position.set(5, 3, 5);
+      scene.add(dirLight);
 
-  const ws = document.getElementById('workspace-content');
-  ws.innerHTML = `
-    <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-      <div>
-        <span class="px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-black border border-indigo-200">✈️ Globe Pilot</span>
-        <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Look at the orange pin on the 3D Globe!</h2>
-        <p class="text-xs md:text-sm text-slate-500 font-extrabold mt-1">Hint: In <span class="text-indigo-600">${target.continent}</span> • Capital: <span class="text-indigo-600">${target.capital}</span></p>
-      </div>
+      const geo = new THREE.SphereGeometry(1, 48, 48);
+      const loader = new THREE.TextureLoader();
+      loader.setCrossOrigin('anonymous');
+      const earthTex = loader.load('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg');
+      const mat = new THREE.MeshPhongMaterial({ map: earthTex, shininess: 14 });
+      earthMesh = new THREE.Mesh(geo, mat);
+      scene.add(earthMesh);
 
-      <div class="grid grid-cols-2 gap-3.5">
-        ${options.map(opt => `
-          <button onclick="checkPilot('${opt.code}', '${target.code}', this)"
-            class="btn-toy p-3 rounded-3xl bg-white hover:bg-indigo-50/70 border-2 border-slate-200 flex items-center gap-3 text-left shadow-sm">
-            <div class="w-16 shrink-0 flag-box">
-              <img src="${flagUrl(opt.code)}" alt="${opt.name}" />
-            </div>
-            <span class="font-black text-slate-800 text-xs md:text-sm">${opt.name}</span>
-          </button>
-        `).join('')}
-      </div>
-      <div id="quiz-feedback" class="h-8 font-black text-base"></div>
-    </div>
-  `;
-}
+      const pinGeo = new THREE.SphereGeometry(0.048, 16, 16);
+      const pinMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+      pinMesh = new THREE.Mesh(pinGeo, pinMat);
+      earthMesh.add(pinMesh);
 
-function checkPilot(picked, target, btn) {
-  const fb = document.getElementById('quiz-feedback');
-  if (picked === target) {
-    btn.classList.replace('border-slate-200', 'border-emerald-500');
-    btn.classList.add('bg-emerald-50');
-    fb.innerHTML = `<span class="text-emerald-600">✈️ Safe landing in ${selectedCountry.name}! +1 Star!</span>`;
-    speakCountryFull(selectedCountry);
-    addStar(1);
-    setTimeout(startPilotGame, 1800);
-  } else {
-    btn.classList.replace('border-slate-200', 'border-rose-400');
-    btn.classList.add('bg-rose-50');
-    fb.innerHTML = `<span class="text-rose-500">Check the 3D Globe pin on the right!</span>`;
-    playTone('oops');
-  }
-}
-
-// =========================================================================
-// 12. MODE 7: TWIN FLAGS
-// =========================================================================
-function startTwinsGame() {
-  const group = TWIN_GROUPS[Math.floor(Math.random() * TWIN_GROUPS.length)];
-  const [c1Code, c2Code] = pickRandom(group, 2);
-  const c1 = COUNTRIES.find(c => c.code === c1Code);
-  const c2 = COUNTRIES.find(c => c.code === c2Code);
-
-  const distractors = pickRandom(COUNTRIES.filter(c => !group.includes(c.code)), 3);
-  const choices = pickRandom([c2, ...distractors], 4);
-
-  const ws = document.getElementById('workspace-content');
-  ws.innerHTML = `
-    <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-      <div>
-        <span class="px-3.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-black border border-rose-200">👯 Twin Flags</span>
-        <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which flag is the look-alike twin of <span class="text-rose-600">${c1.name}</span>?</h2>
-      </div>
-
-      <div class="flex justify-center">
-        <div class="w-40 p-3 rounded-3xl bg-rose-50 border-3 border-rose-300 shadow-sm">
-          <div class="flag-box">
-            <img src="${flagUrl(c1.code)}" alt="${c1.name}" />
-          </div>
-          <div class="text-xs font-black text-rose-700 mt-1.5">${c1.name}</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3.5">
-        ${choices.map(opt => `
-          <button onclick="checkTwins('${opt.code}', '${c2.code}', this)"
-            class="btn-toy p-3 rounded-3xl bg-white hover:bg-rose-50/70 border-2 border-slate-200 space-y-1.5 shadow-sm">
-            <div class="flag-box">
-              <img src="${flagUrl(opt.code)}" alt="${opt.name}" />
-            </div>
-            <div class="font-black text-slate-800 text-xs md:text-sm">${opt.name}</div>
-          </button>
-        `).join('')}
-      </div>
-      <div id="quiz-feedback" class="h-8 font-black text-base"></div>
-    </div>
-  `;
-}
-
-function checkTwins(picked, target, btn) {
-  const fb = document.getElementById('quiz-feedback');
-  if (picked === target) {
-    btn.classList.replace('border-slate-200', 'border-emerald-500');
-    btn.classList.add('bg-emerald-50');
-    fb.innerHTML = `<span class="text-emerald-600">👯 Twin found! Sharp eyes! +1 Star!</span>`;
-    selectCountry(target, true);
-    addStar(1);
-    setTimeout(startTwinsGame, 1800);
-  } else {
-    btn.classList.replace('border-slate-200', 'border-rose-400');
-    btn.classList.add('bg-rose-50');
-    fb.innerHTML = `<span class="text-rose-500">Look for matching colors or stripes!</span>`;
-    playTone('oops');
-  }
-}
-
-// =========================================================================
-// 13. MODE 8: COUNTRY SHAPE QUIZ (SILHOUETTE RECOGNITION)
-// =========================================================================
-let cachedWorldFeatures = null;
-
-async function ensureWorldAtlas() {
-  if (cachedWorldFeatures) return cachedWorldFeatures;
-  const res = await fetch('[https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json](https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json)');
-  const topo = await res.json();
-  const geo = topojson.feature(topo, topo.objects.countries);
-  cachedWorldFeatures = {};
-  geo.features.forEach(f => {
-    const idStr = String(f.id).padStart(3, '0');
-    const alpha2 = SHAPE_ISO_MAP[idStr];
-    if (alpha2) cachedWorldFeatures[alpha2] = f;
-  });
-  return cachedWorldFeatures;
-}
-
-function drawCountrySilhouette(canvas, feature, fillColor = '#14b8a6') {
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-
-  const polygons = feature.geometry.type === 'Polygon'
-    ? [feature.geometry.coordinates]
-    : feature.geometry.coordinates;
-
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  const projectedPolys = polygons.map(poly =>
-    poly.map(ring =>
-      ring.map(([lon, lat]) => {
-        let adjLon = lon;
-        if (feature.id === '840' && lon > 0) adjLon = lon - 360;
-        const x = adjLon;
-        const y = -lat;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-        return [x, y];
-      })
-    )
-  );
-
-  const spanX = Math.max(maxX - minX, 0.01);
-  const spanY = Math.max(maxY - minY, 0.01);
-  const pad = 22;
-  const scale = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanY);
-  const offsetX = (w - spanX * scale) / 2 - minX * scale;
-  const offsetY = (h - spanY * scale) / 2 - minY * scale;
-
-  ctx.save();
-  ctx.fillStyle = fillColor;
-  ctx.strokeStyle = '#0f766e';
-  ctx.lineWidth = 2.5;
-  ctx.lineJoin = 'round';
-  ctx.shadowColor = 'rgba(13, 148, 136, 0.25)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 4;
-
-  projectedPolys.forEach(poly => {
-    ctx.beginPath();
-    poly.forEach(ring => {
-      ring.forEach(([px, py], idx) => {
-        const sx = px * scale + offsetX;
-        const sy = py * scale + offsetY;
-        if (idx === 0) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
+      container.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
       });
-      ctx.closePath();
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        targetRotY += dx * 0.008;
+        targetRotX = Math.max(-1.3, Math.min(1.3, targetRotX + dy * 0.008));
+      });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomGlobe(e.deltaY * 0.0015);
+      }, { passive: false });
+
+      window.addEventListener('resize', () => {
+        const nw = container.clientWidth;
+        const nh = container.clientHeight;
+        if (nw && nh) {
+          camera.aspect = nw / nh;
+          camera.updateProjectionMatrix();
+          renderer.setSize(nw, nh);
+        }
+      });
+
+      focusGlobeOn(selectedCountry.lat, selectedCountry.lon);
+      animateGlobe();
+    }
+
+    function latLonToVec3(lat, lon, radius = 1.02) {
+      const phi = (90 - lat) * (Math.PI / 180);
+      const theta = (lon + 180) * (Math.PI / 180);
+      return new THREE.Vector3(
+        -radius * Math.sin(phi) * Math.cos(theta),
+        radius * Math.cos(phi),
+        radius * Math.sin(phi) * Math.sin(theta)
+      );
+    }
+
+    function focusGlobeOn(lat, lon) {
+      if (!pinMesh) return;
+      const pos = latLonToVec3(lat, lon, 1.02);
+      pinMesh.position.copy(pos);
+
+      const phi = (90 - lat) * (Math.PI / 180);
+      const theta = (lon + 180) * (Math.PI / 180);
+      targetRotY = -theta + Math.PI / 2;
+      targetRotX = (lat * Math.PI) / 180 * 0.75;
+
+      const ns = lat >= 0 ? `${lat.toFixed(1)}°N` : `${Math.abs(lat).toFixed(1)}°S`;
+      const ew = lon >= 0 ? `${lon.toFixed(1)}°E` : `${Math.abs(lon).toFixed(1)}°W`;
+      document.getElementById('globe-coords').textContent = `${ns}, ${ew}`;
+    }
+
+    function zoomGlobe(delta) {
+      if (!camera) return;
+      camera.position.z = Math.max(1.55, Math.min(4.6, camera.position.z + delta));
+    }
+
+    function resetGlobe() {
+      if (!camera) return;
+      camera.position.z = 3.1;
+      focusGlobeOn(selectedCountry.lat, selectedCountry.lon);
+    }
+
+    function animateGlobe() {
+      requestAnimationFrame(animateGlobe);
+      if (earthMesh) {
+        earthMesh.rotation.y += (targetRotY - earthMesh.rotation.y) * 0.1;
+        earthMesh.rotation.x += (targetRotX - earthMesh.rotation.x) * 0.1;
+      }
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderNavigation();
+      renderContinentPills();
+      renderCardsMode();
+      renderInspector();
+      initGlobe();
     });
-    ctx.fill();
-    ctx.stroke();
-  });
-  ctx.restore();
-}
-
-async function startShapeGame() {
-  const ws = document.getElementById('workspace-content');
-  ws.innerHTML = `
-    <div class="text-center py-16 space-y-2">
-      <div class="text-5xl animate-bounce">🗺️</div>
-      <p class="font-extrabold text-teal-700">Loading cute map shapes...</p>
-    </div>
-  `;
-
-  try {
-    const featuresMap = await ensureWorldAtlas();
-    const availableCodes = Object.keys(featuresMap);
-    const targetCode = availableCodes[Math.floor(Math.random() * availableCodes.length)];
-    const target = COUNTRIES.find(c => c.code === targetCode);
-
-    const distractors = pickRandom(
-      COUNTRIES.filter(c => availableCodes.includes(c.code) && c.code !== targetCode),
-      3
-    );
-    const choices = pickRandom([target, ...distractors], 4);
-
-    ws.innerHTML = `
-      <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-        <div>
-          <span class="px-3.5 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-black border border-teal-200">🗺️ Shape Quiz</span>
-          <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country has this map shape?</h2>
-          <p class="text-xs text-slate-500 font-extrabold mt-1">Hint: Located in <span class="text-teal-600">${target.continent}</span></p>
-        </div>
-
-        <div class="flex justify-center">
-          <div class="shape-stage">
-            <canvas id="shape-canvas" width="240" height="170"></canvas>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3.5">
-          ${choices.map(opt => `
-            <button onclick="checkShapeAnswer('${opt.code}', '${target.code}', this)"
-              class="btn-toy p-3 rounded-3xl bg-white hover:bg-teal-50/70 border-2 border-slate-200 flex items-center gap-3 text-left shadow-sm">
-              <div class="w-16 shrink-0 flag-box">
-                <img src="${flagUrl(opt.code)}" alt="${opt.name}" />
-              </div>
-              <span class="font-black text-slate-800 text-xs md:text-sm">${opt.name}</span>
-            </button>
-          `).join('')}
-        </div>
-        <div id="quiz-feedback" class="h-8 font-black text-base"></div>
-      </div>
-    `;
-
-    const canvas = document.getElementById('shape-canvas');
-    if (canvas && featuresMap[targetCode]) {
-      drawCountrySilhouette(canvas, featuresMap[targetCode], '#14b8a6');
-    }
-  } catch (err) {
-    ws.innerHTML = `
-      <div class="text-center py-12 space-y-3">
-        <p class="font-bold text-rose-500">Could not load map shapes right now. Check internet connection.</p>
-        <button onclick="startShapeGame()" class="btn-toy px-4 py-2 rounded-2xl bg-teal-500 text-white font-bold text-sm">Retry</button>
-      </div>
-    `;
-  }
-}
-
-function checkShapeAnswer(picked, target, btn) {
-  const fb = document.getElementById('quiz-feedback');
-  if (picked === target) {
-    btn.classList.replace('border-slate-200', 'border-emerald-500');
-    btn.classList.add('bg-emerald-50');
-    fb.innerHTML = `<span class="text-emerald-600">🗺️ Amazing map explorer! +1 Star!</span>`;
-    if (cachedWorldFeatures && cachedWorldFeatures[target]) {
-      const canvas = document.getElementById('shape-canvas');
-      if (canvas) drawCountrySilhouette(canvas, cachedWorldFeatures[target], '#f97316');
-    }
-    selectCountry(target, true);
-    addStar(1);
-    setTimeout(startShapeGame, 1800);
-  } else {
-    btn.classList.replace('border-slate-200', 'border-rose-400');
-    btn.classList.add('bg-rose-50');
-    fb.innerHTML = `<span class="text-rose-500">Look at the coastlines and islands—try again!</span>`;
-    playTone('oops');
-  }
-}
-
-// =========================================================================
-// 14. INTERACTIVE 3D EARTH GLOBE (THREE.JS)
-// =========================================================================
-let scene, camera, renderer, earthMesh, pinMesh;
-let targetRotX = 0.2, targetRotY = -1.7;
-let isDragging = false, prevX = 0, prevY = 0;
-
-function initGlobe() {
-  const container = document.getElementById('globe-container');
-  const w = container.clientWidth || 320;
-  const h = container.clientHeight || 265;
-
-  scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
-  camera.position.z = 3.1;
-
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setSize(w, h);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  container.insertBefore(renderer.domElement, container.firstChild);
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.88));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
-  dirLight.position.set(5, 3, 5);
-  scene.add(dirLight);
-
-  const geo = new THREE.SphereGeometry(1, 48, 48);
-  const loader = new THREE.TextureLoader();
-  loader.setCrossOrigin('anonymous');
-  const earthTex = loader.load('[https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg](https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg)');
-  const mat = new THREE.MeshPhongMaterial({ map: earthTex, shininess: 14 });
-  earthMesh = new THREE.Mesh(geo, mat);
-  scene.add(earthMesh);
-
-  const pinGeo = new THREE.SphereGeometry(0.048, 16, 16);
-  const pinMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
-  pinMesh = new THREE.Mesh(pinGeo, pinMat);
-  earthMesh.add(pinMesh);
-
-  container.addEventListener('pointerdown', (e) => {
-    isDragging = true;
-    prevX = e.clientX;
-    prevY = e.clientY;
-  });
-  window.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
-    const dx = e.clientX - prevX;
-    const dy = e.clientY - prevY;
-    prevX = e.clientX;
-    prevY = e.clientY;
-    targetRotY += dx * 0.008;
-    targetRotX = Math.max(-1.3, Math.min(1.3, targetRotX + dy * 0.008));
-  });
-  window.addEventListener('pointerup', () => { isDragging = false; });
-
-  container.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    zoomGlobe(e.deltaY * 0.0015);
-  }, { passive: false });
-
-  window.addEventListener('resize', () => {
-    const nw = container.clientWidth;
-    const nh = container.clientHeight;
-    if (nw && nh) {
-      camera.aspect = nw / nh;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nw, nh);
-    }
-  });
-
-  focusGlobeOn(selectedCountry.lat, selectedCountry.lon);
-  animateGlobe();
-}
-
-function latLonToVec3(lat, lon, radius = 1.02) {
-  const phi = (90 - lat) * (Math.PI / 180);
-  const theta = (lon + 180) * (Math.PI / 180);
-  return new THREE.Vector3(
-    -radius * Math.sin(phi) * Math.cos(theta),
-    radius * Math.cos(phi),
-    radius * Math.sin(phi) * Math.sin(theta)
-  );
-}
-
-function focusGlobeOn(lat, lon) {
-  if (!pinMesh) return;
-  const pos = latLonToVec3(lat, lon, 1.02);
-  pinMesh.position.copy(pos);
-
-  const phi = (90 - lat) * (Math.PI / 180);
-  const theta = (lon + 180) * (Math.PI / 180);
-  targetRotY = -theta + Math.PI / 2;
-  targetRotX = (lat * Math.PI) / 180 * 0.75;
-
-  const ns = lat >= 0 ? `${lat.toFixed(1)}°N` : `${Math.abs(lat).toFixed(1)}°S`;
-  const ew = lon >= 0 ? `${lon.toFixed(1)}°E` : `${Math.abs(lon).toFixed(1)}°W`;
-  document.getElementById('globe-coords').textContent = `${ns}, ${ew}`;
-}
-
-function zoomGlobe(delta) {
-  if (!camera) return;
-  camera.position.z = Math.max(1.55, Math.min(4.6, camera.position.z + delta));
-}
-
-function resetGlobe() {
-  if (!camera) return;
-  camera.position.z = 3.1;
-  focusGlobeOn(selectedCountry.lat, selectedCountry.lon);
-}
-
-function animateGlobe() {
-  requestAnimationFrame(animateGlobe);
-  if (earthMesh) {
-    earthMesh.rotation.y += (targetRotY - earthMesh.rotation.y) * 0.1;
-    earthMesh.rotation.x += (targetRotX - earthMesh.rotation.x) * 0.1;
-  }
-  if (renderer && scene && camera) {
-    renderer.render(scene, camera);
-  }
-}
-
-// =========================================================================
-// 15. BOOT APP
-// =========================================================================
-window.addEventListener('DOMContentLoaded', () => {
+  </script>
+</body>
+</html>
