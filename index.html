@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -20,11 +21,13 @@
     }
     h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
 
+    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #ffedd5; border-radius: 10px; }
     ::-webkit-scrollbar-thumb { background: #fb923c; border-radius: 10px; }
     ::-webkit-scrollbar-thumb:hover { background: #f97316; }
 
+    /* Standard 3:2 Flag Aspect Container */
     .flag-box {
       aspect-ratio: 3 / 2;
       width: 100%;
@@ -45,6 +48,7 @@
       display: block;
     }
 
+    /* Tactile Toy Button Animation */
     .btn-toy {
       transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
     }
@@ -52,41 +56,61 @@
       transform: scale(0.95) translateY(2px);
     }
 
-    .zoom-crop-wrap {
-      width: 240px;
-      height: 160px;
-      border-radius: 24px;
-      overflow: hidden;
-      border: 4px solid #fb923c;
-      box-shadow: 0 10px 25px rgba(251, 146, 60, 0.25);
-      position: relative;
-      background: #fff;
-    }
-    .zoom-crop-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: scale(2.8);
-      transition: transform 0.5s ease;
-    }
-    .zoom-crop-wrap.revealed img {
-      transform: scale(1);
-    }
-
+    /* Clean 2D Line-Art Stage for Shape Quiz */
     .shape-stage {
       width: 260px;
       height: 190px;
       border-radius: 24px;
-      background: #f0fdfa;
-      border: 3px solid #5eead4;
-      box-shadow: inset 0 2px 8px rgba(20, 184, 166, 0.1);
+      background: #ffffff;
+      border: 3px solid #cbd5e1;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 14px;
       position: relative;
     }
 
+    /* SVG Coloring Flag Stage */
+    .color-flag-stage {
+      width: 270px;
+      height: 180px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 4px solid #334155;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      background: #ffffff;
+    }
+    .color-region {
+      cursor: pointer;
+      transition: fill 0.18s ease, opacity 0.15s ease;
+    }
+    .color-region:hover {
+      opacity: 0.88;
+    }
+
+    /* 2x2 Toddler Jigsaw Puzzle */
+    .puzzle-board {
+      width: 252px;
+      height: 168px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 3px;
+      background: #cbd5e1;
+      padding: 3px;
+      border-radius: 18px;
+      border: 3px solid #94a3b8;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+    }
+    .puzzle-piece-crop {
+      width: 100%;
+      height: 100%;
+      background-size: 200% 200%;
+      background-repeat: no-repeat;
+      border-radius: 10px;
+    }
+
+    /* 3D Globe Container */
     #globe-container {
       width: 100%;
       height: 265px;
@@ -109,34 +133,33 @@
 </head>
 <body class="select-none">
 
+  <!-- Top Header (Clean, No Redundant Girl Voice Button) -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-orange-100 px-4 py-2.5 shadow-sm">
-    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+    <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-400 to-pink-500 text-white flex items-center justify-center text-2xl shadow-sm font-display border-b-4 border-pink-700">🌍</div>
         <div>
           <h1 class="text-lg md:text-xl font-bold text-slate-800 leading-tight">World Flags 245</h1>
-          <p class="text-xs text-pink-600 font-bold">Tap any flag to hear its name & local greeting!</p>
+          <p class="text-xs text-pink-600 font-bold">Tap any flag to hear its name!</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button id="btn-test-voice" onclick="testAudioSystem()" class="btn-toy px-3.5 py-1.5 rounded-2xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs md:text-sm font-extrabold flex items-center gap-1.5 border-2 border-pink-300">
-          <span>🎀</span> <span>Girl Voice</span>
-        </button>
-        <div class="px-3.5 py-1.5 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-800 text-xs md:text-sm font-black flex items-center gap-1.5">
-          <span>⭐</span> <span id="star-count">0</span>
-        </div>
+      <div class="px-4 py-1.5 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-800 text-sm md:text-base font-black flex items-center gap-1.5 shadow-sm">
+        <span>⭐</span> <span id="star-count">0</span>
       </div>
     </div>
   </header>
 
+  <!-- Main 3-Column Adaptive Workspace -->
   <main class="max-w-[1600px] mx-auto p-3 md:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
+    <!-- Left Navigation: Exact 8 Balanced Modes (4x2 on mobile, 8x1 on desktop) -->
     <nav class="lg:col-span-2 lg:sticky lg:top-[76px] bg-white/95 rounded-3xl p-3 shadow-sm border-2 border-orange-100">
       <div class="text-[11px] font-black uppercase tracking-wider text-orange-400 px-2 mb-2 hidden lg:block">Play Modes (8)</div>
       <div id="mode-buttons" class="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-1 gap-2"></div>
     </nav>
 
+    <!-- Center Workspace: Cards or Active Mini-Game -->
     <section class="lg:col-span-7 bg-white/95 rounded-3xl p-4 md:p-5 shadow-sm border-2 border-orange-100 min-h-[75vh]">
       <div id="cards-toolbar" class="mb-4 space-y-2.5">
         <div class="flex flex-col sm:flex-row gap-2">
@@ -156,6 +179,7 @@
       <div id="workspace-content"></div>
     </section>
 
+    <!-- Right Panel: Interactive 3D Globe & Spoiler-Protected Inspector -->
     <aside class="lg:col-span-3 lg:sticky lg:top-[76px] bg-white/95 rounded-3xl p-4 shadow-sm border-2 border-sky-100 space-y-3">
       <div class="flex items-center justify-between">
         <span class="text-xs font-black uppercase tracking-wider text-sky-500">3D Earth Explorer</span>
@@ -168,7 +192,7 @@
 
       <div id="globe-container">
         <div class="absolute bottom-2 left-2.5 right-2.5 flex justify-between items-center pointer-events-none text-[11px] text-slate-300/80 font-semibold">
-          <span>Drag to spin • Scroll/Pinch to zoom</span>
+          <span>Drag to spin • Pinch to zoom</span>
           <span id="globe-coords">15.8°N, 100.9°E</span>
         </div>
       </div>
@@ -179,12 +203,13 @@
   </main>
 
   <script>
+    // =========================================================================
+    // 1. AUDIO & CHEERFUL FEMALE SPEECH ENGINE (PC, TABLET & ANDROID FRIENDLY)
+    // =========================================================================
     let audioCtx = null;
     let cachedVoices = [];
     window.currentUtterance = null;
     window.currentFallbackAudio = null;
-
-    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
     function initAudioContext() {
       if (!audioCtx) {
@@ -207,25 +232,6 @@
       loadVoices();
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
-
-    let unlocked = false;
-    function unlockAllAudio() {
-      initAudioContext();
-      loadVoices();
-      if (!unlocked && 'speechSynthesis' in window) {
-        unlocked = true;
-        try {
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.resume();
-          const silent = new SpeechSynthesisUtterance(' ');
-          silent.volume = 0.01;
-          window.currentUtterance = silent;
-          window.speechSynthesis.speak(silent);
-        } catch (e) {}
-      }
-    }
-    document.addEventListener('pointerdown', unlockAllAudio, { passive: true });
-    document.addEventListener('touchstart', unlockAllAudio, { passive: true });
 
     function playTone(type) {
       initAudioContext();
@@ -278,18 +284,15 @@
         audio.preload = 'auto';
         audio.src = url;
         window.currentFallbackAudio = audio;
-        const p = audio.play();
-        if (p && p.catch) {
-          p.catch(() => {
-            if (shortLang !== 'en') {
-              const enAudio = new Audio();
-              enAudio.referrerPolicy = 'no-referrer';
-              enAudio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text)}`;
-              window.currentFallbackAudio = enAudio;
-              enAudio.play().catch(() => {});
-            }
-          });
-        }
+        audio.play().catch(() => {
+          if (shortLang !== 'en') {
+            const enAudio = new Audio();
+            enAudio.referrerPolicy = 'no-referrer';
+            enAudio.src = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text)}`;
+            window.currentFallbackAudio = enAudio;
+            enAudio.play().catch(() => {});
+          }
+        });
       } catch (e) {}
     }
 
@@ -299,7 +302,11 @@
       const langVoices = cachedVoices.filter(v => v.lang.toLowerCase().startsWith(targetPrefix));
       const pool = langVoices.length > 0 ? langVoices : cachedVoices;
 
-      const femaleKeywords = ['female', 'woman', 'girl', 'samantha', 'victoria', 'karen', 'moira', 'tessa', 'zira', 'jenny', 'aria', 'sara', 'google us english', 'google uk english female', 'siri', 'serena', 'allison', 'ava', 'susan', 'hazel'];
+      const femaleKeywords = [
+        'female', 'woman', 'girl', 'samantha', 'victoria', 'karen', 'moira', 'tessa',
+        'zira', 'jenny', 'aria', 'sara', 'google us english', 'google uk english female',
+        'siri', 'serena', 'allison', 'ava', 'susan', 'hazel', 'fiona', 'veena'
+      ];
       const maleKeywords = ['male', 'man', 'boy', 'david', 'mark', 'daniel', 'alex', 'fred', 'george', 'uk english male', 'ryan', 'guy'];
 
       const femaleMatch = pool.find(v => femaleKeywords.some(k => v.name.toLowerCase().includes(k)));
@@ -308,36 +315,19 @@
       return nonMale || pool[0];
     }
 
+    // Direct user-gesture speech trigger (works cleanly across Android Chrome, iOS, Tablet & Desktop)
     function speakText(text, lang = 'en-US', btnEl = null) {
       if (!text) return;
-      unlockAllAudio();
+      initAudioContext();
 
       if (btnEl) {
         btnEl.classList.add('speaking-pulse');
-        setTimeout(() => btnEl.classList.remove('speaking-pulse'), 1300);
+        setTimeout(() => btnEl.classList.remove('speaking-pulse'), 1200);
       }
 
       if (window.currentFallbackAudio) {
         window.currentFallbackAudio.pause();
-      }
-
-      // On mobile browsers, trigger audio playback directly inside user gesture for reliability
-      if (isMobileDevice) {
-        playOnlineTTS(text, lang);
-        if ('speechSynthesis' in window) {
-          try {
-            window.speechSynthesis.resume();
-            const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = lang;
-            utter.rate = 0.94;
-            utter.pitch = 1.24;
-            const chosenVoice = pickGirlVoice(lang);
-            if (chosenVoice) utter.voice = chosenVoice;
-            window.currentUtterance = utter;
-            window.speechSynthesis.speak(utter);
-          } catch (e) {}
-        }
-        return;
+        window.currentFallbackAudio = null;
       }
 
       if (!('speechSynthesis' in window)) {
@@ -353,13 +343,11 @@
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = lang;
         utter.rate = 0.94;
-        utter.pitch = 1.24;
+        utter.pitch = 1.22; // Cheerful female tone
         utter.volume = 1.0;
 
         const chosenVoice = pickGirlVoice(lang);
-        if (chosenVoice) {
-          utter.voice = chosenVoice;
-        }
+        if (chosenVoice) utter.voice = chosenVoice;
 
         let started = false;
         utter.onstart = () => { started = true; };
@@ -370,28 +358,27 @@
         window.currentUtterance = utter;
         window.speechSynthesis.speak(utter);
 
+        // Watchdog fallback only if native TTS fails to fire
         setTimeout(() => {
           if (!started && !window.speechSynthesis.speaking) {
             window.speechSynthesis.cancel();
             playOnlineTTS(text, lang);
           }
-        }, 450);
-
+        }, 500);
       } catch (err) {
         playOnlineTTS(text, lang);
       }
     }
 
-    function speakCountryFull(country, btnEl = null) {
+    // Speaks ONLY the country name (never auto-appending local greeting)
+    function speakCountryNameOnly(country, btnEl = null) {
       playTone('pop');
-      speakText(`${country.name}! ${country.hello}!`, 'en-US', btnEl);
+      speakText(country.name, 'en-US', btnEl);
     }
 
-    function testAudioSystem() {
-      playTone('win');
-      speakText('Yay! Hello Richard and Aurora! Let us explore world flags!', 'en-US', document.getElementById('btn-test-voice'));
-    }
-
+    // =========================================================================
+    // 2. COMPLETE 245 COUNTRIES & TERRITORIES DATASET
+    // =========================================================================
     const COUNTRIES = [
       { code: "af", name: "Afghanistan", capital: "Kabul", continent: "Asia", lang: "Pashto / Dari", hello: "Salam", lat: 33.9, lon: 67.7 },
       { code: "ax", name: "Åland Islands", capital: "Mariehamn", continent: "Europe", lang: "Swedish", hello: "Hej", lat: 60.1, lon: 19.9 },
@@ -645,12 +632,168 @@
       { code: "zw", name: "Zimbabwe", capital: "Harare", continent: "Africa", lang: "Shona / English", hello: "Mhoro", lat: -19.0, lon: 29.1 }
     ];
 
-    const TWIN_GROUPS = [
-      ["id", "mc", "pl"], ["ro", "td", "ad", "md"], ["ie", "ci", "it"], ["nl", "lu", "fr", "ru"],
-      ["au", "nz", "gb", "fj"], ["no", "is", "se", "fi", "dk"], ["co", "ec", "ve"], ["ml", "gn", "sn", "cm"],
-      ["bh", "qa"], ["si", "sk", "rs"]
+    // Twin Flag Pairs for Mode 6 (v1 Twin Flag Display Style)
+    const TWIN_PAIRS = [
+      { a: "id", b: "mc", note: "Red & White horizontal twins" },
+      { a: "ro", b: "td", note: "Blue, Yellow & Red vertical twins" },
+      { a: "ie", b: "ci", note: "Green, White & Orange vertical twins" },
+      { a: "nl", b: "lu", note: "Red, White & Blue horizontal twins" },
+      { a: "au", b: "nz", note: "Southern Cross & Union Jack twins" },
+      { a: "no", b: "is", note: "Red & Blue Nordic Cross twins" },
+      { a: "co", b: "ec", note: "Yellow, Blue & Red Gran Colombia twins" },
+      { a: "bh", b: "qa", note: "Serrated White & Red/Maroon twins" },
+      { a: "ml", b: "gn", note: "Green, Yellow & Red vertical twins" },
+      { a: "si", b: "sk", note: "White, Blue & Red Slavic shield twins" }
     ];
 
+    // 16 Recognizable Multi-Region SVG Flag Coloring Templates for Mode 4
+    const COLOR_FLAGS = [
+      {
+        code: "th", name: "Thailand",
+        palette: ["#ef4444", "#ffffff", "#1d4ed8"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 300, h: 34, target: "#ef4444" },
+          { type: "rect", x: 0, y: 34, w: 300, h: 33, target: "#ffffff" },
+          { type: "rect", x: 0, y: 67, w: 300, h: 66, target: "#1d4ed8" },
+          { type: "rect", x: 0, y: 133, w: 300, h: 33, target: "#ffffff" },
+          { type: "rect", x: 0, y: 166, w: 300, h: 34, target: "#ef4444" }
+        ]
+      },
+      {
+        code: "jp", name: "Japan",
+        palette: ["#ffffff", "#ef4444", "#3b82f6"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 300, h: 200, target: "#ffffff" },
+          { type: "circle", cx: 150, cy: 100, r: 54, target: "#ef4444" }
+        ]
+      },
+      {
+        code: "fr", name: "France",
+        palette: ["#1d4ed8", "#ffffff", "#ef4444"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#1d4ed8" },
+          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#ffffff" },
+          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#ef4444" }
+        ]
+      },
+      {
+        code: "it", name: "Italy",
+        palette: ["#16a34a", "#ffffff", "#ef4444"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#16a34a" },
+          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#ffffff" },
+          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#ef4444" }
+        ]
+      },
+      {
+        code: "de", name: "Germany",
+        palette: ["#1e293b", "#ef4444", "#facc15"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 300, h: 67, target: "#1e293b" },
+          { type: "rect", x: 0, y: 67, w: 300, h: 66, target: "#ef4444" },
+          { type: "rect", x: 0, y: 133, w: 300, h: 67, target: "#facc15" }
+        ]
+      },
+      {
+        code: "se", name: "Sweden",
+        palette: ["#0284c7", "#facc15", "#ffffff"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 95, h: 82, target: "#0284c7" },
+          { type: "rect", x: 130, y: 0, w: 170, h: 82, target: "#0284c7" },
+          { type: "rect", x: 0, y: 118, w: 95, h: 82, target: "#0284c7" },
+          { type: "rect", x: 130, y: 118, w: 170, h: 82, target: "#0284c7" },
+          { type: "path", d: "M95,0 H130 V82 H300 V118 H130 V200 H95 V118 H0 V82 H95 Z", target: "#facc15" }
+        ]
+      },
+      {
+        code: "ie", name: "Ireland",
+        palette: ["#16a34a", "#ffffff", "#f97316"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#16a34a" },
+          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#ffffff" },
+          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#f97316" }
+        ]
+      },
+      {
+        code: "be", name: "Belgium",
+        palette: ["#1e293b", "#facc15", "#ef4444"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#1e293b" },
+          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#facc15" },
+          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#ef4444" }
+        ]
+      },
+      {
+        code: "nl", name: "Netherlands",
+        palette: ["#ef4444", "#ffffff", "#1d4ed8"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 300, h: 67, target: "#ef4444" },
+          { type: "rect", x: 0, y: 67, w: 300, h: 66, target: "#ffffff" },
+          { type: "rect", x: 0, y: 133, w: 300, h: 67, target: "#1d4ed8" }
+        ]
+      },
+      {
+        code: "ua", name: "Ukraine",
+        palette: ["#0284c7", "#facc15", "#ffffff"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 300, h: 100, target: "#0284c7" },
+          { type: "rect", x: 0, y: 100, w: 300, h: 100, target: "#facc15" }
+        ]
+      },
+      {
+        code: "id", name: "Indonesia",
+        palette: ["#ef4444", "#ffffff", "#1e293b"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 300, h: 100, target: "#ef4444" },
+          { type: "rect", x: 0, y: 100, w: 300, h: 100, target: "#ffffff" }
+        ]
+      },
+      {
+        code: "pl", name: "Poland",
+        palette: ["#ffffff", "#ef4444", "#0284c7"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 300, h: 100, target: "#ffffff" },
+          { type: "rect", x: 0, y: 100, w: 300, h: 100, target: "#ef4444" }
+        ]
+      },
+      {
+        code: "co", name: "Colombia",
+        palette: ["#facc15", "#1d4ed8", "#ef4444"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 300, h: 100, target: "#facc15" },
+          { type: "rect", x: 0, y: 100, w: 300, h: 50, target: "#1d4ed8" },
+          { type: "rect", x: 0, y: 150, w: 300, h: 50, target: "#ef4444" }
+        ]
+      },
+      {
+        code: "ng", name: "Nigeria",
+        palette: ["#16a34a", "#ffffff", "#facc15"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#16a34a" },
+          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#ffffff" },
+          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#16a34a" }
+        ]
+      },
+      {
+        code: "ro", name: "Romania",
+        palette: ["#1d4ed8", "#facc15", "#ef4444"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 100, h: 200, target: "#1d4ed8" },
+          { type: "rect", x: 100, y: 0, w: 100, h: 200, target: "#facc15" },
+          { type: "rect", x: 200, y: 0, w: 100, h: 200, target: "#ef4444" }
+        ]
+      },
+      {
+        code: "bd", name: "Bangladesh",
+        palette: ["#15803d", "#ef4444", "#facc15"],
+        regions: [
+          { type: "rect", x: 0, y: 0, w: 300, h: 200, target: "#15803d" },
+          { type: "circle", cx: 135, cy: 100, r: 54, target: "#ef4444" }
+        ]
+      }
+    ];
+
+    // Distinct Country Silhouettes for Mode 7 (2D Line Art Shape Quiz)
     const SHAPE_ISO_MAP = {
       "764": "th", "392": "jp", "380": "it", "076": "br", "036": "au",
       "826": "gb", "840": "us", "124": "ca", "250": "fr", "724": "es",
@@ -661,21 +804,25 @@
       "792": "tr", "682": "sa", "192": "cu", "144": "lk"
     };
 
+    // =========================================================================
+    // 3. APP STATE, SPOILER-FREE INSPECTOR & 8-MODE NAVIGATION
+    // =========================================================================
     let currentMode = 'cards';
     let selectedContinent = 'All';
     let searchQuery = '';
     let selectedCountry = COUNTRIES.find(c => c.code === 'th') || COUNTRIES[0];
+    let inspectorHidden = false;
     let stars = 0;
 
     const MODES = [
       { id: 'cards', label: 'Cards', icon: '🃏', activeCls: 'bg-orange-500 text-white border-b-4 border-orange-700', idleCls: 'bg-orange-50/80 hover:bg-orange-100 text-orange-800 border-2 border-orange-200' },
-      { id: 'hello', label: 'Hello Quiz', icon: '👋', activeCls: 'bg-pink-500 text-white border-b-4 border-pink-700', idleCls: 'bg-pink-50/80 hover:bg-pink-100 text-pink-800 border-2 border-pink-200' },
-      { id: 'flag', label: 'Flag Quiz', icon: '🚩', activeCls: 'bg-sky-500 text-white border-b-4 border-sky-700', idleCls: 'bg-sky-50/80 hover:bg-sky-100 text-sky-800 border-2 border-sky-200' },
+      { id: 'flaghello', label: 'Flag & Hello', icon: '🚩', activeCls: 'bg-pink-500 text-white border-b-4 border-pink-700', idleCls: 'bg-pink-50/80 hover:bg-pink-100 text-pink-800 border-2 border-pink-200' },
       { id: 'match', label: 'Match', icon: '🧩', activeCls: 'bg-purple-500 text-white border-b-4 border-purple-700', idleCls: 'bg-purple-50/80 hover:bg-purple-100 text-purple-800 border-2 border-purple-200' },
-      { id: 'detective', label: 'Detective', icon: '🔎', activeCls: 'bg-amber-500 text-white border-b-4 border-amber-700', idleCls: 'bg-amber-50/80 hover:bg-amber-100 text-amber-800 border-2 border-amber-200' },
+      { id: 'color', label: 'Color Flag', icon: '🎨', activeCls: 'bg-amber-500 text-white border-b-4 border-amber-700', idleCls: 'bg-amber-50/80 hover:bg-amber-100 text-amber-800 border-2 border-amber-200' },
       { id: 'pilot', label: 'Globe Pilot', icon: '✈️', activeCls: 'bg-indigo-500 text-white border-b-4 border-indigo-700', idleCls: 'bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 border-2 border-indigo-200' },
       { id: 'twins', label: 'Twin Flags', icon: '👯', activeCls: 'bg-rose-500 text-white border-b-4 border-rose-700', idleCls: 'bg-rose-50/80 hover:bg-rose-100 text-rose-800 border-2 border-rose-200' },
-      { id: 'shape', label: 'Shape Quiz', icon: '🗺️', activeCls: 'bg-teal-500 text-white border-b-4 border-teal-700', idleCls: 'bg-teal-50/80 hover:bg-teal-100 text-teal-800 border-2 border-teal-200' }
+      { id: 'shape', label: 'Shape Quiz', icon: '🗺️', activeCls: 'bg-teal-500 text-white border-b-4 border-teal-700', idleCls: 'bg-teal-50/80 hover:bg-teal-100 text-teal-800 border-2 border-teal-200' },
+      { id: 'puzzle', label: 'Flag Puzzle', icon: '🧱', activeCls: 'bg-sky-500 text-white border-b-4 border-sky-700', idleCls: 'bg-sky-50/80 hover:bg-sky-100 text-sky-800 border-2 border-sky-200' }
     ];
 
     const CONTINENTS = ['All', 'Asia', 'Europe', 'Africa', 'North America', 'South America', 'Oceania', 'Antarctica'];
@@ -713,29 +860,53 @@
       const toolbar = document.getElementById('cards-toolbar');
       if (modeId === 'cards') {
         toolbar.classList.remove('hidden');
+        inspectorHidden = false;
+        focusGlobeOn(selectedCountry.lat, selectedCountry.lon);
+        renderInspector();
         renderCardsMode();
       } else {
         toolbar.classList.add('hidden');
-        if (modeId === 'hello') startHelloQuiz();
-        else if (modeId === 'flag') startFlagQuiz();
+        if (modeId === 'flaghello') startFlagHelloQuiz();
         else if (modeId === 'match') startMatchGame();
-        else if (modeId === 'detective') startDetectiveGame();
+        else if (modeId === 'color') startColorFlagGame();
         else if (modeId === 'pilot') startPilotGame();
         else if (modeId === 'twins') startTwinsGame();
         else if (modeId === 'shape') startShapeGame();
+        else if (modeId === 'puzzle') startPuzzleGame();
       }
+    }
+
+    // Hide globe pin & inspector details so guessing games aren't spoiled!
+    function hideInspectorForQuiz(hintText = 'Guess the country first!') {
+      inspectorHidden = true;
+      hideGlobePin();
+      const card = document.getElementById('inspector-card');
+      card.innerHTML = `
+        <div class="text-center py-5 px-2 space-y-2">
+          <div class="text-4xl">🕵️‍♀️</div>
+          <h3 class="text-base font-bold text-slate-700">Mystery Country</h3>
+          <p class="text-xs font-extrabold text-orange-600">${hintText}</p>
+        </div>
+      `;
+    }
+
+    function revealCountryAfterGuess(code, shouldSpeak = true) {
+      inspectorHidden = false;
+      selectCountry(code, shouldSpeak);
     }
 
     function selectCountry(code, shouldSpeak = true) {
       const found = COUNTRIES.find(c => c.code === code);
       if (!found) return;
       selectedCountry = found;
+      inspectorHidden = false;
       focusGlobeOn(found.lat, found.lon);
       renderInspector();
-      if (shouldSpeak) speakCountryFull(found);
+      if (shouldSpeak) speakCountryNameOnly(found);
     }
 
     function renderInspector() {
+      if (inspectorHidden) return;
       const c = selectedCountry;
       const card = document.getElementById('inspector-card');
       card.innerHTML = `
@@ -772,6 +943,9 @@
       `;
     }
 
+    // =========================================================================
+    // 4. MODE 1: CARDS EXPLORER (245 FLAGS)
+    // =========================================================================
     function renderContinentPills() {
       const wrap = document.getElementById('continent-pills');
       wrap.innerHTML = CONTINENTS.map(cont => {
@@ -826,7 +1000,7 @@
       ws.innerHTML = `
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
           ${filtered.map(c => {
-            const isSel = selectedCountry.code === c.code;
+            const isSel = !inspectorHidden && selectedCountry.code === c.code;
             return `
               <div onclick="selectCountry('${c.code}', true)"
                 class="btn-toy cursor-pointer rounded-3xl p-3 border-2 transition-all flex flex-col justify-between ${
@@ -866,101 +1040,89 @@
       return copy.slice(0, count);
     }
 
-    function startHelloQuiz() {
+    // =========================================================================
+    // 5. MODE 2: COMBINED FLAG & HELLO QUIZ (NO GLOBE SPOILERS!)
+    // =========================================================================
+    let quizRoundCount = 0;
+
+    function startFlagHelloQuiz() {
+      quizRoundCount++;
+      const isHelloRound = quizRoundCount % 2 === 0;
       const options = pickRandom(COUNTRIES, 4);
       const target = options[Math.floor(Math.random() * options.length)];
-      selectCountry(target.code, false);
+
+      // Hide globe pin & inspector so right panel does NOT spoil the answer!
+      hideInspectorForQuiz('Answer the quiz to reveal on the 3D Globe!');
 
       const ws = document.getElementById('workspace-content');
-      ws.innerHTML = `
-        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-          <div>
-            <span class="px-3.5 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-black border border-pink-200">👋 Hello Quiz</span>
-            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country says <span class="text-pink-600">"${target.hello}"</span>?</h2>
-            <button onclick="speakText('${target.hello.replace(/'/g, "\\'")}', 'en-US', this)"
-              class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
-              <span>🔊</span> <span>Tap to Hear Greeting</span>
-            </button>
-          </div>
-          <div class="grid grid-cols-2 gap-3.5">
-            ${options.map(opt => `
-              <button onclick="checkHelloAnswer('${opt.code}', '${target.code}', this)"
-                class="btn-toy p-3 rounded-3xl bg-white hover:bg-pink-50/70 border-2 border-slate-200 text-left space-y-2 shadow-sm">
-                <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="${opt.name}" /></div>
-                <div class="font-black text-slate-800 text-sm truncate px-1">${opt.name}</div>
+      if (isHelloRound) {
+        ws.innerHTML = `
+          <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+            <div>
+              <span class="px-3.5 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-black border border-pink-200">👋 Flag & Hello • Greeting Round</span>
+              <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country says <span class="text-pink-600">"${target.hello}"</span>?</h2>
+              <button onclick="speakText('${target.hello.replace(/'/g, "\\'")}', 'en-US', this)"
+                class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-pink-700 shadow-sm">
+                <span>🔊</span> <span>Hear Greeting</span>
               </button>
-            `).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-3.5">
+              ${options.map(opt => `
+                <button onclick="checkFlagHelloAnswer('${opt.code}', '${target.code}', this)"
+                  class="btn-toy p-3 rounded-3xl bg-white hover:bg-pink-50/70 border-2 border-slate-200 text-left space-y-2 shadow-sm">
+                  <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="${opt.name}" /></div>
+                  <div class="font-black text-slate-800 text-sm truncate px-1">${opt.name}</div>
+                </button>
+              `).join('')}
+            </div>
+            <div id="quiz-feedback" class="h-8 font-black text-base"></div>
           </div>
-          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
-        </div>
-      `;
-      if (!isMobileDevice) setTimeout(() => speakText(target.hello, 'en-US'), 250);
+        `;
+      } else {
+        ws.innerHTML = `
+          <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+            <div>
+              <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black border border-sky-200">🚩 Flag & Hello • Flag Round</span>
+              <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Find the flag of <span class="text-sky-600">${target.name}</span></h2>
+              <button onclick="speakText('${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
+                class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
+                <span>🔊</span> <span>Hear Country Name</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5">
+              ${options.map(opt => `
+                <button onclick="checkFlagHelloAnswer('${opt.code}', '${target.code}', this)"
+                  class="btn-toy p-3 rounded-3xl bg-white hover:bg-sky-50/70 border-2 border-slate-200 shadow-sm">
+                  <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="Flag option" /></div>
+                </button>
+              `).join('')}
+            </div>
+            <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+          </div>
+        `;
+      }
     }
 
-    function checkHelloAnswer(pickedCode, targetCode, btn) {
+    function checkFlagHelloAnswer(pickedCode, targetCode, btn) {
       const fb = document.getElementById('quiz-feedback');
       if (pickedCode === targetCode) {
         btn.classList.replace('border-slate-200', 'border-emerald-500');
         btn.classList.add('bg-emerald-50');
-        fb.innerHTML = `<span class="text-emerald-600">🎉 Yay! Awesome! +1 Star!</span>`;
+        fb.innerHTML = `<span class="text-emerald-600">🎉 Awesome! +1 Star!</span>`;
+        revealCountryAfterGuess(targetCode, true);
         addStar(1);
-        const c = COUNTRIES.find(x => x.code === targetCode);
-        speakText(`Yay! ${c.name} says ${c.hello}!`, 'en-US');
-        setTimeout(startHelloQuiz, 1500);
+        setTimeout(startFlagHelloQuiz, 1600);
       } else {
         btn.classList.replace('border-slate-200', 'border-rose-400');
         btn.classList.add('bg-rose-50');
-        fb.innerHTML = `<span class="text-rose-500">Oops! Try another flag!</span>`;
+        fb.innerHTML = `<span class="text-rose-500">Oops! Try another one!</span>`;
         playTone('oops');
       }
     }
 
-    function startFlagQuiz() {
-      const options = pickRandom(COUNTRIES, 4);
-      const target = options[Math.floor(Math.random() * options.length)];
-      selectCountry(target.code, false);
-
-      const ws = document.getElementById('workspace-content');
-      ws.innerHTML = `
-        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
-          <div>
-            <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black border border-sky-200">🚩 Flag Quiz</span>
-            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Find the flag of <span class="text-sky-600">${target.name}</span></h2>
-            <button onclick="speakText('${target.name.replace(/'/g, "\\'")}', 'en-US', this)"
-              class="btn-toy mt-2.5 px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 border-b-4 border-sky-700 shadow-sm">
-              <span>🔊</span> <span>Tap to Hear Country</span>
-            </button>
-          </div>
-          <div class="grid grid-cols-2 gap-3.5">
-            ${options.map(opt => `
-              <button onclick="checkFlagAnswer('${opt.code}', '${target.code}', this)"
-                class="btn-toy p-3 rounded-3xl bg-white hover:bg-sky-50/70 border-2 border-slate-200 shadow-sm">
-                <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="Flag option" /></div>
-              </button>
-            `).join('')}
-          </div>
-          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
-        </div>
-      `;
-      if (!isMobileDevice) setTimeout(() => speakText(target.name, 'en-US'), 250);
-    }
-
-    function checkFlagAnswer(pickedCode, targetCode, btn) {
-      const fb = document.getElementById('quiz-feedback');
-      if (pickedCode === targetCode) {
-        btn.classList.replace('border-slate-200', 'border-emerald-500');
-        btn.classList.add('bg-emerald-50');
-        fb.innerHTML = `<span class="text-emerald-600">🌟 Spot on! +1 Star!</span>`;
-        addStar(1);
-        setTimeout(startFlagQuiz, 1400);
-      } else {
-        btn.classList.replace('border-slate-200', 'border-rose-400');
-        btn.classList.add('bg-rose-50');
-        fb.innerHTML = `<span class="text-rose-500">Not that one—try again!</span>`;
-        playTone('oops');
-      }
-    }
-
+    // =========================================================================
+    // 6. MODE 3: MEMORY MATCH
+    // =========================================================================
     let matchCards = [];
     let flippedIndices = [];
     let matchedCodes = new Set();
@@ -1033,55 +1195,109 @@
       }
     }
 
-    function startDetectiveGame() {
-      const options = pickRandom(COUNTRIES, 4);
-      const target = options[Math.floor(Math.random() * options.length)];
-      const origins = ['top left', 'top right', 'bottom left', 'bottom right', 'center'];
-      const origin = origins[Math.floor(Math.random() * origins.length)];
+    // =========================================================================
+    // 7. MODE 4: COLOR THE FLAG (INTERACTIVE SVG LINE-ART COLORING)
+    // =========================================================================
+    let activeColorFlag = null;
+    let selectedBrushColor = '#ef4444';
+    let userRegionFills = [];
+    let colorFlagSolved = false;
 
+    function startColorFlagGame() {
+      activeColorFlag = COLOR_FLAGS[Math.floor(Math.random() * COLOR_FLAGS.length)];
+      selectedBrushColor = activeColorFlag.palette[0];
+      userRegionFills = activeColorFlag.regions.map(() => '#f8fafc');
+      colorFlagSolved = false;
+
+      hideInspectorForQuiz(`Color the flag of ${activeColorFlag.name}!`);
+      renderColorFlagStage();
+    }
+
+    function renderColorFlagStage() {
+      const f = activeColorFlag;
       const ws = document.getElementById('workspace-content');
+
+      const svgShapes = f.regions.map((reg, idx) => {
+        const fill = userRegionFills[idx];
+        const common = `class="color-region" onclick="paintFlagRegion(${idx})" fill="${fill}" stroke="#334155" stroke-width="2.5"`;
+        if (reg.type === 'rect') {
+          return `<rect x="${reg.x}" y="${reg.y}" width="${reg.w}" height="${reg.h}" ${common} />`;
+        } else if (reg.type === 'circle') {
+          return `<circle cx="${reg.cx}" cy="${reg.cy}" r="${reg.r}" ${common} />`;
+        } else if (reg.type === 'path') {
+          return `<path d="${reg.d}" ${common} />`;
+        }
+        return '';
+      }).join('');
+
       ws.innerHTML = `
         <div class="max-w-xl mx-auto text-center py-3 space-y-5">
           <div>
-            <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black border border-amber-200">🔎 Zoom Detective</span>
-            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Whose flag is zoomed in here?</h2>
+            <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black border border-amber-200">🎨 Color the Flag</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Tap a color, then tap the flag of <span class="text-amber-600">${f.name}</span>!</h2>
+            <button onclick="speakText('${f.name.replace(/'/g, "\\'")}', 'en-US', this)"
+              class="btn-toy mt-2 px-3.5 py-1.5 rounded-full bg-amber-500 text-white text-xs font-extrabold inline-flex items-center gap-1 border-b-2 border-amber-700">
+              <span>🔊</span> <span>Hear Name</span>
+            </button>
           </div>
+
           <div class="flex justify-center">
-            <div id="detective-lens" class="zoom-crop-wrap">
-              <img src="${flagUrl(target.code)}" style="transform-origin: ${origin};" alt="Zoomed Clue" />
+            <div class="color-flag-stage">
+              <svg viewBox="0 0 300 200" width="100%" height="100%">
+                ${svgShapes}
+              </svg>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            ${options.map(opt => `
-              <button onclick="checkDetective('${opt.code}', '${target.code}', this)"
-                class="btn-toy py-3.5 px-4 rounded-2xl bg-white hover:bg-amber-50 border-2 border-slate-200 font-black text-slate-800 text-sm md:text-base shadow-sm">
-                ${opt.name}
-              </button>
-            `).join('')}
+
+          <!-- Color Palette Swatches -->
+          <div class="flex items-center justify-center gap-3">
+            ${f.palette.map(hex => {
+              const isPicked = selectedBrushColor === hex;
+              return `
+                <button onclick="pickBrushColor('${hex}')"
+                  style="background-color: ${hex};"
+                  class="btn-toy w-12 h-12 rounded-2xl border-4 transition-transform ${
+                    isPicked ? 'border-slate-900 scale-110 shadow-md' : 'border-slate-300 shadow-sm'
+                  }"
+                  title="Pick color">
+                </button>
+              `;
+            }).join('')}
           </div>
-          <div id="quiz-feedback" class="h-8 font-black text-base"></div>
+
+          <div id="quiz-feedback" class="h-8 font-black text-base">
+            ${colorFlagSolved ? `<span class="text-emerald-600">🎨 Beautiful coloring! +1 Star!</span>` : `<span class="text-slate-400 text-xs">Tap each stripe or shape on the flag to fill it!</span>`}
+          </div>
         </div>
       `;
     }
 
-    function checkDetective(picked, target, btn) {
-      const fb = document.getElementById('quiz-feedback');
-      if (picked === target) {
-        document.getElementById('detective-lens').classList.add('revealed');
-        btn.classList.replace('border-slate-200', 'border-emerald-500');
-        btn.classList.add('bg-emerald-50');
-        fb.innerHTML = `<span class="text-emerald-600">🕵️ Super detective! +1 Star!</span>`;
-        selectCountry(target, true);
+    function pickBrushColor(hex) {
+      playTone('pop');
+      selectedBrushColor = hex;
+      renderColorFlagStage();
+    }
+
+    function paintFlagRegion(idx) {
+      if (colorFlagSolved) return;
+      playTone('pop');
+      userRegionFills[idx] = selectedBrushColor;
+
+      const allCorrect = activeColorFlag.regions.every((reg, i) => userRegionFills[i].toLowerCase() === reg.target.toLowerCase());
+      if (allCorrect) {
+        colorFlagSolved = true;
+        renderColorFlagStage();
+        revealCountryAfterGuess(activeColorFlag.code, true);
         addStar(1);
-        setTimeout(startDetectiveGame, 1800);
+        setTimeout(startColorFlagGame, 1800);
       } else {
-        btn.classList.replace('border-slate-200', 'border-rose-400');
-        btn.classList.add('bg-rose-50');
-        fb.innerHTML = `<span class="text-rose-500">Look closer at the colors!</span>`;
-        playTone('oops');
+        renderColorFlagStage();
       }
     }
 
+    // =========================================================================
+    // 8. MODE 5: GLOBE PILOT (USES 3D GLOBE PIN AS THE CLUE!)
+    // =========================================================================
     function startPilotGame() {
       const options = pickRandom(COUNTRIES, 4);
       const target = options[Math.floor(Math.random() * options.length)];
@@ -1115,7 +1331,7 @@
         btn.classList.replace('border-slate-200', 'border-emerald-500');
         btn.classList.add('bg-emerald-50');
         fb.innerHTML = `<span class="text-emerald-600">✈️ Safe landing in ${selectedCountry.name}! +1 Star!</span>`;
-        speakCountryFull(selectedCountry);
+        speakCountryNameOnly(selectedCountry);
         addStar(1);
         setTimeout(startPilotGame, 1800);
       } else {
@@ -1126,34 +1342,65 @@
       }
     }
 
+    // =========================================================================
+    // 9. MODE 6: TWIN FLAGS (ORIGINAL V1 SIDE-BY-SIDE LOOK-ALIKE TWINS)
+    // =========================================================================
     function startTwinsGame() {
-      const group = TWIN_GROUPS[Math.floor(Math.random() * TWIN_GROUPS.length)];
-      const [c1Code, c2Code] = pickRandom(group, 2);
-      const c1 = COUNTRIES.find(c => c.code === c1Code);
-      const c2 = COUNTRIES.find(c => c.code === c2Code);
+      const pair = TWIN_PAIRS[Math.floor(Math.random() * TWIN_PAIRS.length)];
+      const askFirst = Math.random() < 0.5;
+      const targetCode = askFirst ? pair.a : pair.b;
+      const otherCode = askFirst ? pair.b : pair.a;
 
-      const distractors = pickRandom(COUNTRIES.filter(c => !group.includes(c.code)), 3);
-      const choices = pickRandom([c2, ...distractors], 4);
+      const target = COUNTRIES.find(c => c.code === targetCode);
+      const other = COUNTRIES.find(c => c.code === otherCode);
+
+      const distractors = pickRandom(COUNTRIES.filter(c => c.code !== targetCode && c.code !== otherCode), 2);
+      const choices = pickRandom([target, other, ...distractors], 4);
+
+      hideInspectorForQuiz('Compare the twin flags carefully!');
 
       const ws = document.getElementById('workspace-content');
       ws.innerHTML = `
         <div class="max-w-xl mx-auto text-center py-3 space-y-5">
           <div>
             <span class="px-3.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-black border border-rose-200">👯 Twin Flags</span>
-            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which flag is the look-alike twin of <span class="text-rose-600">${c1.name}</span>?</h2>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country is the <span class="text-rose-600">highlighted twin</span>?</h2>
+            <p class="text-xs text-slate-500 font-bold mt-0.5">${pair.note}</p>
           </div>
-          <div class="flex justify-center">
-            <div class="w-40 p-3 rounded-3xl bg-rose-50 border-2 border-rose-300 shadow-sm">
-              <div class="flag-box"><img src="${flagUrl(c1.code)}" alt="${c1.name}" /></div>
-              <div class="text-xs font-black text-rose-700 mt-1.5">${c1.name}</div>
+
+          <!-- Two Look-Alike Twin Flags Side-by-Side -->
+          <div class="flex items-center justify-center gap-4">
+            <div class="w-36 sm:w-40 p-2.5 rounded-3xl transition-all ${
+              askFirst
+                ? 'bg-rose-50 border-4 border-rose-500 shadow-md scale-105'
+                : 'bg-slate-50 border-2 border-slate-200 opacity-85'
+            }">
+              <div class="text-[11px] font-black mb-1 ${askFirst ? 'text-rose-600' : 'text-slate-400'}">
+                ${askFirst ? '👇 THIS TWIN!' : 'Other Twin'}
+              </div>
+              <div class="flag-box"><img src="${flagUrl(pair.a)}" alt="Twin A" /></div>
+            </div>
+
+            <div class="text-xl font-black text-rose-300">VS</div>
+
+            <div class="w-36 sm:w-40 p-2.5 rounded-3xl transition-all ${
+              !askFirst
+                ? 'bg-rose-50 border-4 border-rose-500 shadow-md scale-105'
+                : 'bg-slate-50 border-2 border-slate-200 opacity-85'
+            }">
+              <div class="text-[11px] font-black mb-1 ${!askFirst ? 'text-rose-600' : 'text-slate-400'}">
+                ${!askFirst ? '👇 THIS TWIN!' : 'Other Twin'}
+              </div>
+              <div class="flag-box"><img src="${flagUrl(pair.b)}" alt="Twin B" /></div>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3.5">
+
+          <!-- 4 Country Name Choices -->
+          <div class="grid grid-cols-2 gap-3">
             ${choices.map(opt => `
-              <button onclick="checkTwins('${opt.code}', '${c2.code}', this)"
-                class="btn-toy p-3 rounded-3xl bg-white hover:bg-rose-50/70 border-2 border-slate-200 space-y-1.5 shadow-sm">
-                <div class="flag-box"><img src="${flagUrl(opt.code)}" alt="${opt.name}" /></div>
-                <div class="font-black text-slate-800 text-xs md:text-sm">${opt.name}</div>
+              <button onclick="checkTwins('${opt.code}', '${target.code}', this)"
+                class="btn-toy py-3.5 px-4 rounded-2xl bg-white hover:bg-rose-50 border-2 border-slate-200 font-black text-slate-800 text-sm md:text-base shadow-sm">
+                ${opt.name}
               </button>
             `).join('')}
           </div>
@@ -1167,18 +1414,21 @@
       if (picked === target) {
         btn.classList.replace('border-slate-200', 'border-emerald-500');
         btn.classList.add('bg-emerald-50');
-        fb.innerHTML = `<span class="text-emerald-600">👯 Twin found! Sharp eyes! +1 Star!</span>`;
-        selectCountry(target, true);
+        fb.innerHTML = `<span class="text-emerald-600">👯 Spot on! Sharp eyes! +1 Star!</span>`;
+        revealCountryAfterGuess(target, true);
         addStar(1);
         setTimeout(startTwinsGame, 1800);
       } else {
         btn.classList.replace('border-slate-200', 'border-rose-400');
         btn.classList.add('bg-rose-50');
-        fb.innerHTML = `<span class="text-rose-500">Look for matching colors or stripes!</span>`;
+        fb.innerHTML = `<span class="text-rose-500">Look closely at the shade or proportion!</span>`;
         playTone('oops');
       }
     }
 
+    // =========================================================================
+    // 10. MODE 7: SHAPE QUIZ (CLEAN 2D LINE-ART COUNTRY OUTLINE)
+    // =========================================================================
     let cachedWorldFeatures = null;
 
     async function ensureWorldAtlas() {
@@ -1195,7 +1445,8 @@
       return cachedWorldFeatures;
     }
 
-    function drawCountrySilhouette(canvas, feature, fillColor = '#14b8a6') {
+    // Pure clean 2D line-art stroke outline (no heavy fill or messy shadow)
+    function drawClean2DOutline(canvas, feature, strokeColor = '#0f766e') {
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
       const h = canvas.height;
@@ -1205,8 +1456,12 @@
         ? [feature.geometry.coordinates]
         : feature.geometry.coordinates;
 
+      // Filter out tiny distant specks so the main country outline stays clean and readable
+      const sortedPolys = [...polygons].sort((a, b) => (b[0]?.length || 0) - (a[0]?.length || 0));
+      const mainPolys = sortedPolys.slice(0, 4);
+
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      const projectedPolys = polygons.map(poly =>
+      const projectedPolys = mainPolys.map(poly =>
         poly.map(ring =>
           ring.map(([lon, lat]) => {
             let adjLon = lon;
@@ -1224,19 +1479,17 @@
 
       const spanX = Math.max(maxX - minX, 0.01);
       const spanY = Math.max(maxY - minY, 0.01);
-      const pad = 22;
+      const pad = 20;
       const scale = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanY);
       const offsetX = (w - spanX * scale) / 2 - minX * scale;
       const offsetY = (h - spanY * scale) / 2 - minY * scale;
 
       ctx.save();
-      ctx.fillStyle = fillColor;
-      ctx.strokeStyle = '#0f766e';
-      ctx.lineWidth = 2.5;
+      ctx.fillStyle = '#f0fdfa';
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.shadowColor = 'rgba(13, 148, 136, 0.25)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 4;
 
       projectedPolys.forEach(poly => {
         ctx.beginPath();
@@ -1256,8 +1509,9 @@
     }
 
     async function startShapeGame() {
+      hideInspectorForQuiz('Guess the country from its 2D outline!');
       const ws = document.getElementById('workspace-content');
-      ws.innerHTML = `<div class="text-center py-16 space-y-2"><div class="text-5xl animate-bounce">🗺️</div><p class="font-extrabold text-teal-700">Loading cute map shapes...</p></div>`;
+      ws.innerHTML = `<div class="text-center py-16 space-y-2"><div class="text-5xl animate-bounce">🗺️</div><p class="font-extrabold text-teal-700">Drawing clean map outlines...</p></div>`;
 
       try {
         const featuresMap = await ensureWorldAtlas();
@@ -1275,11 +1529,11 @@
           <div class="max-w-xl mx-auto text-center py-3 space-y-5">
             <div>
               <span class="px-3.5 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-black border border-teal-200">🗺️ Shape Quiz</span>
-              <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country has this map shape?</h2>
+              <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Which country has this outline?</h2>
               <p class="text-xs text-slate-500 font-extrabold mt-1">Hint: Located in <span class="text-teal-600">${target.continent}</span></p>
             </div>
             <div class="flex justify-center">
-              <div class="shape-stage"><canvas id="shape-canvas" width="240" height="170"></canvas></div>
+              <div class="shape-stage"><canvas id="shape-canvas" width="230" height="162"></canvas></div>
             </div>
             <div class="grid grid-cols-2 gap-3.5">
               ${choices.map(opt => `
@@ -1296,10 +1550,10 @@
 
         const canvas = document.getElementById('shape-canvas');
         if (canvas && featuresMap[targetCode]) {
-          drawCountrySilhouette(canvas, featuresMap[targetCode], '#14b8a6');
+          drawClean2DOutline(canvas, featuresMap[targetCode], '#0d9488');
         }
       } catch (err) {
-        ws.innerHTML = `<div class="text-center py-12 space-y-3"><p class="font-bold text-rose-500">Could not load map shapes right now. Check internet connection.</p><button onclick="startShapeGame()" class="btn-toy px-4 py-2 rounded-2xl bg-teal-500 text-white font-bold text-sm">Retry</button></div>`;
+        ws.innerHTML = `<div class="text-center py-12 space-y-3"><p class="font-bold text-rose-500">Could not load outlines. Check internet connection.</p><button onclick="startShapeGame()" class="btn-toy px-4 py-2 rounded-2xl bg-teal-500 text-white font-bold text-sm">Retry</button></div>`;
       }
     }
 
@@ -1308,22 +1562,144 @@
       if (picked === target) {
         btn.classList.replace('border-slate-200', 'border-emerald-500');
         btn.classList.add('bg-emerald-50');
-        fb.innerHTML = `<span class="text-emerald-600">🗺️ Amazing map explorer! +1 Star!</span>`;
+        fb.innerHTML = `<span class="text-emerald-600">🗺️ Great job! +1 Star!</span>`;
         if (cachedWorldFeatures && cachedWorldFeatures[target]) {
           const canvas = document.getElementById('shape-canvas');
-          if (canvas) drawCountrySilhouette(canvas, cachedWorldFeatures[target], '#f97316');
+          if (canvas) drawClean2DOutline(canvas, cachedWorldFeatures[target], '#f97316');
         }
-        selectCountry(target, true);
+        revealCountryAfterGuess(target, true);
         addStar(1);
         setTimeout(startShapeGame, 1800);
       } else {
         btn.classList.replace('border-slate-200', 'border-rose-400');
         btn.classList.add('bg-rose-50');
-        fb.innerHTML = `<span class="text-rose-500">Look at the coastlines and islands—try again!</span>`;
+        fb.innerHTML = `<span class="text-rose-500">Look at the shape edges—try again!</span>`;
         playTone('oops');
       }
     }
 
+    // =========================================================================
+    // 11. MODE 8: FLAG PUZZLE (4-YEAR-OLD FRIENDLY 2x2 JIGSAW)
+    // =========================================================================
+    const PUZZLE_COUNTRIES = ["th", "jp", "fr", "br", "us", "gb", "kr", "it", "ca", "au", "se", "de", "in", "mx", "es", "ch"];
+    let puzzleTarget = null;
+    let puzzleSlots = [null, null, null, null]; // 0: TL, 1: TR, 2: BL, 3: BR
+    let puzzleTray = [];
+    let selectedTrayPiece = null;
+    let puzzleSolved = false;
+
+    const QUADRANT_POS = [
+      "0% 0%",     // 0: Top-Left
+      "100% 0%",   // 1: Top-Right
+      "0% 100%",   // 2: Bottom-Left
+      "100% 100%"  // 3: Bottom-Right
+    ];
+
+    function startPuzzleGame() {
+      const code = PUZZLE_COUNTRIES[Math.floor(Math.random() * PUZZLE_COUNTRIES.length)];
+      puzzleTarget = COUNTRIES.find(c => c.code === code) || COUNTRIES[0];
+      puzzleSlots = [null, null, null, null];
+      puzzleTray = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+      selectedTrayPiece = puzzleTray[0];
+      puzzleSolved = false;
+
+      hideInspectorForQuiz('Put the 4 flag pieces together!');
+      renderPuzzleBoard();
+    }
+
+    function renderPuzzleBoard() {
+      const c = puzzleTarget;
+      const url = flagUrl(c.code);
+      const ws = document.getElementById('workspace-content');
+
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto text-center py-3 space-y-5">
+          <div>
+            <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black border border-sky-200">🧱 Flag Puzzle (4 Pieces)</span>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mt-2">Build the flag of <span class="text-sky-600">${c.name}</span>!</h2>
+            <p class="text-xs text-slate-500 font-bold mt-0.5">Tap a piece below, then tap where it belongs on the board!</p>
+          </div>
+
+          <!-- 2x2 Target Puzzle Frame -->
+          <div class="flex justify-center">
+            <div class="puzzle-board">
+              ${[0, 1, 2, 3].map(slotIdx => {
+                const placedPiece = puzzleSlots[slotIdx];
+                if (placedPiece !== null) {
+                  return `
+                    <div class="puzzle-piece-crop shadow-inner"
+                      style="background-image: url('${url}'); background-position: ${QUADRANT_POS[placedPiece]};">
+                    </div>
+                  `;
+                }
+                return `
+                  <button onclick="placePuzzlePiece(${slotIdx})"
+                    class="btn-toy w-full h-full rounded-xl bg-white/90 hover:bg-sky-50 border-2 border-dashed border-sky-300 flex items-center justify-center text-sky-400 font-black text-lg">
+                    ${slotIdx + 1}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Scrambled Pieces Tray -->
+          <div class="flex items-center justify-center gap-3 min-h-[84px]">
+            ${puzzleTray.map(pieceId => {
+              const isSelected = selectedTrayPiece === pieceId;
+              return `
+                <button onclick="selectPuzzlePiece(${pieceId})"
+                  class="btn-toy w-24 h-16 p-1 rounded-2xl border-3 transition-all ${
+                    isSelected ? 'border-orange-500 ring-4 ring-orange-200 scale-105 bg-orange-50' : 'border-slate-300 bg-white'
+                  }">
+                  <div class="puzzle-piece-crop"
+                    style="background-image: url('${url}'); background-position: ${QUADRANT_POS[pieceId]};">
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div id="quiz-feedback" class="h-8 font-black text-base">
+            ${puzzleSolved ? `<span class="text-emerald-600">🧱 Yay! Flag completed! +1 Star!</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function selectPuzzlePiece(pieceId) {
+      if (puzzleSolved) return;
+      playTone('pop');
+      selectedTrayPiece = pieceId;
+      renderPuzzleBoard();
+    }
+
+    function placePuzzlePiece(slotIdx) {
+      if (puzzleSolved || selectedTrayPiece === null) return;
+      if (selectedTrayPiece === slotIdx) {
+        playTone('pop');
+        puzzleSlots[slotIdx] = selectedTrayPiece;
+        puzzleTray = puzzleTray.filter(p => p !== selectedTrayPiece);
+        selectedTrayPiece = puzzleTray.length > 0 ? puzzleTray[0] : null;
+
+        if (puzzleTray.length === 0) {
+          puzzleSolved = true;
+          renderPuzzleBoard();
+          revealCountryAfterGuess(puzzleTarget.code, true);
+          addStar(1);
+          setTimeout(startPuzzleGame, 1800);
+        } else {
+          renderPuzzleBoard();
+        }
+      } else {
+        playTone('oops');
+        const fb = document.getElementById('quiz-feedback');
+        if (fb) fb.innerHTML = `<span class="text-rose-500">Oops! Try another corner!</span>`;
+      }
+    }
+
+    // =========================================================================
+    // 12. INTERACTIVE 3D EARTH GLOBE (THREE.JS)
+    // =========================================================================
     let scene, camera, renderer, earthMesh, pinMesh;
     let targetRotX = 0.2, targetRotY = -1.7;
     let isDragging = false, prevX = 0, prevY = 0;
@@ -1405,8 +1781,14 @@
       );
     }
 
+    function hideGlobePin() {
+      if (pinMesh) pinMesh.visible = false;
+      document.getElementById('globe-coords').textContent = '??.??°, ??.??°';
+    }
+
     function focusGlobeOn(lat, lon) {
       if (!pinMesh) return;
+      pinMesh.visible = true;
       const pos = latLonToVec3(lat, lon, 1.02);
       pinMesh.position.copy(pos);
 
@@ -1428,7 +1810,7 @@
     function resetGlobe() {
       if (!camera) return;
       camera.position.z = 3.1;
-      focusGlobeOn(selectedCountry.lat, selectedCountry.lon);
+      if (!inspectorHidden) focusGlobeOn(selectedCountry.lat, selectedCountry.lon);
     }
 
     function animateGlobe() {
@@ -1442,6 +1824,9 @@
       }
     }
 
+    // =========================================================================
+    // 13. BOOT APP
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       renderNavigation();
       renderContinentPills();
@@ -1452,3 +1837,4 @@
   </script>
 </body>
 </html>
+```
